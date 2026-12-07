@@ -1,0 +1,116 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { Plus, Search } from "lucide-react"
+import { EmptyState, PageHeader } from "@/components/page-header"
+import { Pagination } from "@/components/pagination"
+import { buttonVariants } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { isClosed } from "@/lib/action-item-rules"
+import { listMeetings } from "@/lib/data/meetings"
+import { flattenSearchParams, parsePage } from "@/lib/data/search"
+import { formatDate, weekdayShort } from "@/lib/dates"
+
+export const metadata: Metadata = { title: "Meeting" }
+
+export default async function MeetingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const sp = flattenSearchParams(await searchParams)
+  const page = parsePage(sp.page)
+  const { rows, total } = await listMeetings({ q: sp.q, page })
+
+  return (
+    <div className="rise-in flex flex-col gap-6">
+      <PageHeader
+        title="Meeting"
+        description="Notulensi setiap rapat beserta keputusan dan action item-nya"
+        actions={
+          <Link href="/meetings/new" className={buttonVariants()}>
+            <Plus strokeWidth={1.5} />
+            Meeting baru
+          </Link>
+        }
+      />
+
+      <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8">
+        <form className="flex items-center gap-2 border-b px-4 py-3" role="search">
+          <div className="relative w-full max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
+            <Input name="q" defaultValue={sp.q} placeholder="Cari judul atau isi" aria-label="Cari meeting" className="pl-9" />
+          </div>
+          {sp.q ? (
+            <Link href="/meetings" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              Reset
+            </Link>
+          ) : null}
+        </form>
+
+        {rows.length === 0 ? (
+          <EmptyState
+            title={sp.q ? "Tidak ada meeting yang cocok" : "Belum ada meeting"}
+            description={sp.q ? "Coba kata kunci lain" : "Catat rapat pertama tim, lalu turunkan keputusannya jadi action item"}
+            action={
+              sp.q ? undefined : (
+                <Link href="/meetings/new" className={buttonVariants()}>
+                  Catat meeting
+                </Link>
+              )
+            }
+          />
+        ) : (
+          <>
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-36 pl-4">Tanggal</TableHead>
+                  <TableHead>Judul</TableHead>
+                  <TableHead className="hidden md:table-cell">Peserta</TableHead>
+                  <TableHead className="hidden md:table-cell">Dicatat oleh</TableHead>
+                  <TableHead className="pr-4 text-right">Action item</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((m) => {
+                  const open = m.action_items.filter((a) => !isClosed(a.status)).length
+                  return (
+                    <TableRow key={m.id} className="group">
+                      <TableCell className="pl-4 font-mono text-xs text-text-secondary tabular">
+                        <span className="text-muted-foreground">{weekdayShort(m.meeting_date)}</span>{" "}
+                        {formatDate(m.meeting_date)}
+                      </TableCell>
+                      <TableCell className="whitespace-normal">
+                        <Link href={`/meetings/${m.id}`} className="font-medium underline-offset-4 group-hover:underline">
+                          {m.title}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="hidden max-w-64 truncate text-text-secondary md:table-cell">
+                        {m.participants.length ? m.participants.join(", ") : "-"}
+                      </TableCell>
+                      <TableCell className="hidden text-text-secondary md:table-cell">{m.creator?.full_name ?? "-"}</TableCell>
+                      <TableCell className="pr-4 text-right font-mono text-xs tabular">
+                        {m.action_items.length === 0 ? (
+                          <span className="text-muted-foreground">-</span>
+                        ) : (
+                          <span>
+                            <span className={open ? "text-foreground" : "text-muted-foreground"}>{open} terbuka</span>
+                            <span className="text-muted-foreground"> / {m.action_items.length}</span>
+                          </span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+            <div className="border-t">
+              <Pagination page={page} total={total} basePath="/meetings" params={sp} />
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

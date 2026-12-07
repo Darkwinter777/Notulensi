@@ -1,0 +1,114 @@
+import { z } from "zod"
+import { PRIORITIES, ROLES, STATUSES, type FormState } from "@/lib/types"
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, { message: `Maksimal ${max} karakter` })
+    .transform((v) => (v === "" ? null : v))
+
+const optionalUuid = z
+  .string()
+  .trim()
+  .transform((v) => (v === "" || v === "none" ? null : v))
+  .pipe(z.uuid({ message: "Pilihan tidak valid" }).nullable())
+
+const optionalDate = z
+  .string()
+  .trim()
+  .transform((v) => (v === "" ? null : v))
+  .pipe(z.iso.date({ message: "Tanggal tidak valid" }).nullable())
+
+export const credentialsSchema = z.object({
+  email: z.email({ message: "Email tidak valid" }).trim().toLowerCase(),
+  password: z.string().min(1, { message: "Password wajib diisi" }),
+})
+
+export const registerSchema = z.object({
+  full_name: z.string().trim().min(2, { message: "Nama minimal 2 karakter" }).max(80),
+  email: z.email({ message: "Email tidak valid" }).trim().toLowerCase(),
+  password: z.string().min(8, { message: "Password minimal 8 karakter" }).max(72),
+})
+
+export const profileSchema = z.object({
+  full_name: z.string().trim().min(2, { message: "Nama minimal 2 karakter" }).max(80),
+})
+
+export const passwordSchema = z
+  .object({
+    password: z.string().min(8, { message: "Password minimal 8 karakter" }).max(72),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, {
+    message: "Konfirmasi password tidak sama",
+    path: ["confirm"],
+  })
+
+export const meetingSchema = z.object({
+  title: z.string().trim().min(1, { message: "Judul wajib diisi" }).max(200),
+  meeting_date: z.iso.date({ message: "Tanggal meeting wajib diisi" }),
+  participants: z
+    .string()
+    .max(2000)
+    .transform((v) =>
+      Array.from(
+        new Set(
+          v
+            .split(/[\n,;]/)
+            .map((p) => p.trim())
+            .filter(Boolean),
+        ),
+      ),
+    ),
+  agenda: optionalText(10000),
+  discussion: optionalText(20000),
+  decisions: optionalText(10000),
+})
+
+export const actionItemSchema = z.object({
+  title: z.string().trim().min(1, { message: "Judul wajib diisi" }).max(200),
+  description: optionalText(5000),
+  pic_id: optionalUuid,
+  deadline: optionalDate,
+  status: z.enum(STATUSES, { message: "Status tidak valid" }),
+  priority: z.enum(PRIORITIES, { message: "Prioritas tidak valid" }),
+  proker_id: optionalUuid,
+  meeting_id: optionalUuid,
+})
+
+export const updateNoteSchema = z.object({
+  action_item_id: z.uuid(),
+  content: z.string().trim().min(1, { message: "Isi update wajib diisi" }).max(4000),
+  status: z
+    .string()
+    .transform((v) => (v === "" || v === "keep" ? null : v))
+    .pipe(z.enum(STATUSES).nullable()),
+})
+
+export const prokerSchema = z.object({
+  name: z.string().trim().min(1, { message: "Nama wajib diisi" }).max(60),
+  description: optionalText(500),
+})
+
+export const roleSchema = z.object({
+  user_id: z.uuid(),
+  role: z.enum(ROLES),
+})
+
+/** Ubah FormData jadi objek string biasa (field kosong tetap ada sebagai ""). */
+export function formToObject(formData: FormData): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [key, value] of formData.entries()) {
+    if (typeof value === "string" && !key.startsWith("$ACTION")) out[key] = value
+  }
+  return out
+}
+
+export function invalid(error: z.ZodError): FormState {
+  return {
+    ok: false,
+    message: "Periksa kembali isian yang ditandai",
+    fieldErrors: z.flattenError(error).fieldErrors as FormState["fieldErrors"],
+  }
+}

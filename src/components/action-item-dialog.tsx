@@ -1,0 +1,133 @@
+"use client"
+
+import { useActionState, useState, type ReactElement } from "react"
+import { saveActionItem } from "@/actions/action-items"
+import { Field, FormMessage, FormSelect, SubmitButton, useActionToast } from "@/components/forms"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { formatDate } from "@/lib/dates"
+import {
+  IDLE,
+  PRIORITIES,
+  PRIORITY_LABEL,
+  STATUSES,
+  type ActionItem,
+  type PersonRef,
+  type Proker,
+} from "@/lib/types"
+
+export type ActionItemLookups = {
+  people: PersonRef[]
+  prokers: Pick<Proker, "id" | "name">[]
+  meetings: { id: string; title: string; meeting_date: string }[]
+}
+
+type Props = ActionItemLookups & {
+  trigger: ReactElement
+  item?: ActionItem
+  defaultMeetingId?: string
+}
+
+export function ActionItemDialog({ trigger, item, ...rest }: Props) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={trigger} />
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{item ? "Ubah action item" : "Action item baru"}</DialogTitle>
+          <DialogDescription>
+            {item ? "Perubahan status, PIC dan deadline tercatat di history" : "Tugas yang lahir dari meeting"}
+          </DialogDescription>
+        </DialogHeader>
+        {/* Form dirender di dalam konten supaya state-nya reset setiap dialog dibuka. */}
+        <ActionItemForm item={item} onDone={() => setOpen(false)} {...rest} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ActionItemForm({
+  item,
+  people,
+  prokers,
+  meetings,
+  defaultMeetingId,
+  onDone,
+}: ActionItemLookups & { item?: ActionItem; defaultMeetingId?: string; onDone: () => void }) {
+  const [state, action] = useActionState(saveActionItem.bind(null, item?.id ?? null), IDLE)
+  useActionToast(state, onDone)
+  const err = state.fieldErrors ?? {}
+
+  const none = { value: "none", label: "Tidak ada" }
+  const peopleOptions = [none, ...people.map((p) => ({ value: p.id, label: p.full_name }))]
+  const prokerOptions = [none, ...prokers.map((p) => ({ value: p.id, label: p.name }))]
+  const meetingOptions = [
+    none,
+    ...meetings.map((m) => ({ value: m.id, label: `${m.title} · ${formatDate(m.meeting_date)}` })),
+  ]
+
+  return (
+    <form action={action} className="flex flex-col gap-4" noValidate>
+      <FormMessage state={state} />
+      <Field label="Judul" htmlFor="ai-title" error={err.title}>
+        <Input id="ai-title" name="title" defaultValue={item?.title} required autoFocus />
+      </Field>
+      <Field label="Deskripsi" htmlFor="ai-description" error={err.description}>
+        <Textarea id="ai-description" name="description" rows={3} defaultValue={item?.description ?? ""} />
+      </Field>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="PIC" htmlFor="ai-pic" error={err.pic_id}>
+          <FormSelect id="ai-pic" name="pic_id" options={peopleOptions} defaultValue={item?.pic_id ?? "none"} />
+        </Field>
+        <Field label="Deadline" htmlFor="ai-deadline" error={err.deadline}>
+          <Input id="ai-deadline" name="deadline" type="date" defaultValue={item?.deadline ?? ""} />
+        </Field>
+        <Field label="Status" htmlFor="ai-status" error={err.status}>
+          <FormSelect
+            id="ai-status"
+            name="status"
+            options={STATUSES.map((s) => ({ value: s, label: s }))}
+            defaultValue={item?.status ?? "Not Started"}
+          />
+        </Field>
+        <Field label="Prioritas" htmlFor="ai-priority" error={err.priority}>
+          <FormSelect
+            id="ai-priority"
+            name="priority"
+            options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))}
+            defaultValue={item?.priority ?? "Medium"}
+          />
+        </Field>
+        <Field label="Proker" htmlFor="ai-proker" error={err.proker_id}>
+          <FormSelect id="ai-proker" name="proker_id" options={prokerOptions} defaultValue={item?.proker_id ?? "none"} />
+        </Field>
+        <Field label="Meeting terkait" htmlFor="ai-meeting" error={err.meeting_id}>
+          <FormSelect
+            id="ai-meeting"
+            name="meeting_id"
+            options={meetingOptions}
+            defaultValue={item?.meeting_id ?? defaultMeetingId ?? "none"}
+          />
+        </Field>
+      </div>
+
+      <DialogFooter className="mt-2">
+        <DialogClose render={<Button type="button" variant="outline" />}>Batal</DialogClose>
+        <SubmitButton>{item ? "Simpan" : "Tambah"}</SubmitButton>
+      </DialogFooter>
+    </form>
+  )
+}

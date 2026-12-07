@@ -1,0 +1,150 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react"
+import { deleteMeeting } from "@/actions/meetings"
+import { ActionItemDialog } from "@/components/action-item-dialog"
+import { ActionItemTable } from "@/components/action-item-table"
+import { ConfirmDelete } from "@/components/confirm-delete"
+import { EmptyState } from "@/components/page-header"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { canEditMeeting, isClosed } from "@/lib/action-item-rules"
+import { requireUser } from "@/lib/data/auth"
+import { listMeetingActionItems } from "@/lib/data/action-items"
+import { listMeetingOptions, listPeople, listProkers } from "@/lib/data/lookups"
+import { getMeeting } from "@/lib/data/meetings"
+import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates"
+
+type Params = { params: Promise<{ id: string }> }
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const meeting = await getMeeting((await params).id)
+  return { title: meeting?.title ?? "Meeting" }
+}
+
+function MinutesSection({ label, text }: { label: string; text: string | null }) {
+  return (
+    <section className="grid gap-2 border-t py-6 sm:grid-cols-[160px_1fr] sm:gap-8">
+      <h2 className="text-[13px] font-medium text-muted-foreground">{label}</h2>
+      {text ? (
+        <p className="max-w-[68ch] text-[15px] leading-7 whitespace-pre-line text-foreground">{text}</p>
+      ) : (
+        <p className="text-[15px] text-muted-foreground">Belum diisi</p>
+      )}
+    </section>
+  )
+}
+
+export default async function MeetingDetailPage({ params }: Params) {
+  const { id } = await params
+  const [user, meeting] = await Promise.all([requireUser(), getMeeting(id)])
+  if (!meeting) notFound()
+
+  const [items, people, prokers, meetings] = await Promise.all([
+    listMeetingActionItems(id),
+    listPeople(),
+    listProkers(),
+    listMeetingOptions(),
+  ])
+  const today = todayISO()
+  const editable = canEditMeeting(meeting, user)
+  const openCount = items.filter((i) => !isClosed(i.status)).length
+  // Meeting ini mungkin lebih lama dari 100 opsi terbaru, pastikan tetap ada di pilihan.
+  const meetingOptions = meetings.some((m) => m.id === id)
+    ? meetings
+    : [{ id, title: meeting.title, meeting_date: meeting.meeting_date }, ...meetings]
+
+  return (
+    <div className="rise-in flex flex-col gap-8">
+      <div className="flex items-center justify-between gap-4">
+        <Link href="/meetings" className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
+          <ArrowLeft strokeWidth={1.5} />
+          Meeting
+        </Link>
+        {editable ? (
+          <div className="flex items-center gap-2">
+            <Link href={`/meetings/${id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Pencil strokeWidth={1.5} />
+              Ubah
+            </Link>
+            <ConfirmDelete
+              trigger={
+                <Button variant="ghost" size="sm" className="text-text-secondary hover:text-negative">
+                  <Trash2 strokeWidth={1.5} />
+                  Hapus
+                </Button>
+              }
+              title="Hapus meeting ini?"
+              description={
+                items.length
+                  ? `${items.length} action item terkait tetap disimpan, tapi tidak lagi terhubung ke meeting ini.`
+                  : "Notulensi akan dihapus permanen."
+              }
+              action={deleteMeeting.bind(null, id)}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      <article className="rounded-xl bg-card px-5 ring-1 ring-foreground/8 sm:px-10">
+        <header className="flex flex-col gap-4 pt-8 pb-6 sm:pt-10">
+          <p className="font-mono text-xs text-muted-foreground tabular">{formatLongDate(meeting.meeting_date)}</p>
+          <h1 className="font-serif text-[32px] leading-[1.15] font-normal tracking-[-0.01em] text-balance sm:text-[40px]">
+            {meeting.title}
+          </h1>
+          <dl className="flex flex-col gap-2 text-sm sm:flex-row sm:gap-8">
+            <div className="flex gap-2">
+              <dt className="text-muted-foreground">Peserta</dt>
+              <dd className="text-text-secondary">
+                {meeting.participants.length ? meeting.participants.join(", ") : "-"}
+              </dd>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <dt className="text-muted-foreground">Notulis</dt>
+              <dd className="text-text-secondary">{meeting.creator?.full_name ?? "-"}</dd>
+            </div>
+          </dl>
+        </header>
+        <MinutesSection label="Agenda" text={meeting.agenda} />
+        <MinutesSection label="Pembahasan" text={meeting.discussion} />
+        <MinutesSection label="Keputusan" text={meeting.decisions} />
+        <footer className="border-t py-4 font-mono text-xs text-muted-foreground tabular">
+          Terakhir diubah {formatDateTime(meeting.updated_at)}
+        </footer>
+      </article>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex items-end justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-medium">Action item</h2>
+            <p className="font-mono text-xs text-muted-foreground tabular">
+              {items.length ? `${openCount} terbuka dari ${items.length}` : "Belum ada"}
+            </p>
+          </div>
+          <ActionItemDialog
+            people={people}
+            prokers={prokers}
+            meetings={meetingOptions}
+            defaultMeetingId={id}
+            trigger={
+              <Button size="sm">
+                <Plus strokeWidth={1.5} />
+                Tambah
+              </Button>
+            }
+          />
+        </div>
+        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8">
+          {items.length ? (
+            <ActionItemTable items={items} today={today} hide={["meeting"]} />
+          ) : (
+            <EmptyState
+              title="Belum ada action item"
+              description="Turunkan keputusan meeting ini jadi tugas dengan PIC dan deadline"
+            />
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}

@@ -1,0 +1,170 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useState } from "react"
+import {
+  CalendarClock,
+  ChevronsUpDown,
+  FolderKanban,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  Menu,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
+import { signOut } from "@/actions/auth"
+import { Brand } from "@/components/brand"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import type { Role } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+type NavItem = { href: string; label: string; icon: LucideIcon; adminOnly?: boolean }
+
+const WORK: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/meetings", label: "Meeting", icon: CalendarClock },
+  { href: "/action-items", label: "Action item", icon: ListChecks },
+]
+
+const SETUP: NavItem[] = [
+  { href: "/prokers", label: "Proker", icon: FolderKanban },
+  { href: "/users", label: "Pengguna", icon: Users, adminOnly: true },
+]
+
+export type NavUser = { fullName: string; email: string; role: Role; openCount: number }
+
+function NavLinks({ user, onNavigate }: { user: NavUser; onNavigate?: () => void }) {
+  const pathname = usePathname()
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+
+  const renderItem = (item: NavItem) => {
+    const active = isActive(item.href)
+    const Icon = item.icon
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onNavigate}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150",
+          active
+            ? "bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-foreground/6"
+            : "text-text-secondary hover:bg-foreground/4 hover:text-foreground",
+        )}
+      >
+        <Icon className={cn("size-4", active ? "text-ink" : "text-muted-foreground")} strokeWidth={1.5} />
+        <span className="flex-1">{item.label}</span>
+        {item.href === "/action-items" && user.openCount > 0 ? (
+          <span className="font-mono text-xs text-muted-foreground tabular">{user.openCount}</span>
+        ) : null}
+      </Link>
+    )
+  }
+
+  return (
+    <nav aria-label="Navigasi utama" className="flex flex-col">
+      <div className="flex flex-col gap-1">{WORK.map(renderItem)}</div>
+      <p className="mt-6 mb-2 px-2.5 text-xs text-muted-foreground">Pengaturan</p>
+      <div className="flex flex-col gap-1">
+        {SETUP.filter((i) => !i.adminOnly || user.role === "admin").map(renderItem)}
+      </div>
+    </nav>
+  )
+}
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("")
+}
+
+function UserMenu({ user }: { user: NavUser }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            className="flex h-12 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-150 hover:bg-foreground/4"
+          />
+        }
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-xs font-medium ring-1 ring-foreground/8">
+          {initials(user.fullName) || "?"}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-medium">{user.fullName}</span>
+          <span className="truncate text-xs text-muted-foreground">
+            {user.role === "admin" ? "Admin" : "Member"}
+          </span>
+        </span>
+        <ChevronsUpDown className="size-4 text-muted-foreground" strokeWidth={1.5} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-56">
+        <div className="px-2 py-1.5 text-xs text-muted-foreground">{user.email}</div>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href="/profile" />}>
+          <UserRound strokeWidth={1.5} />
+          Profil
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void signOut()}>
+          <LogOut strokeWidth={1.5} />
+          Keluar
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export function Sidebar({ user }: { user: NavUser }) {
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r bg-sidebar px-3 py-4 lg:flex">
+      <div className="flex h-9 items-center px-2.5">
+        <Brand />
+      </div>
+      <div className="mt-6 flex-1 overflow-y-auto">
+        <NavLinks user={user} />
+      </div>
+      <UserMenu user={user} />
+    </aside>
+  )
+}
+
+export function MobileHeader({ user }: { user: NavUser }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/95 px-4 backdrop-blur lg:hidden">
+      <Brand />
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Buka menu" />}>
+          <Menu strokeWidth={1.5} />
+        </SheetTrigger>
+        <SheetContent side="left" className="flex w-[280px] flex-col gap-0 bg-sidebar px-3 py-4">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <div className="flex h-9 items-center px-2.5">
+            <Brand />
+          </div>
+          <div className="mt-6 flex-1">
+            <NavLinks user={user} onNavigate={() => setOpen(false)} />
+          </div>
+          <UserMenu user={user} />
+        </SheetContent>
+      </Sheet>
+    </header>
+  )
+}
