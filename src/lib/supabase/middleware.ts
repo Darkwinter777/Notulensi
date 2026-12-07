@@ -38,7 +38,10 @@ export async function updateSession(request: NextRequest) {
   if (!user && !startsWithAny(pathname, PUBLIC_PATHS)) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
-    url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + request.nextUrl.search)}`
+    url.search =
+      pathname === "/"
+        ? ""
+        : `?next=${encodeURIComponent(pathname + request.nextUrl.search)}`
     return redirectWithCookies(url, response)
   }
 
@@ -54,6 +57,8 @@ export async function updateSession(request: NextRequest) {
 
 function redirectWithCookies(url: URL, from: NextResponse) {
   const redirect = NextResponse.redirect(url)
-  from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+  from.cookies.getAll().forEach((cookie) => {
+    redirect.cookies.set(cookie.name, cookie.value)
+  })
   return redirect
 }
