@@ -18,6 +18,49 @@ export function ActionItemTable({
 }) {
   const show = (c: Column) => !hide.includes(c)
   return (
+    <>
+      <ActionItemCards items={items} today={today} show={show} />
+      <div className="hidden md:block">
+        <ActionItemRows items={items} today={today} show={show} />
+      </div>
+    </>
+  )
+}
+
+type Part = { items: ActionItemWithRelations[]; today: string; show: (c: Column) => boolean }
+
+/** Mobile: satu kartu per item, seluruh kartu bisa diketuk. */
+function ActionItemCards({ items, today, show }: Part) {
+  return (
+    <ul className="divide-y md:hidden">
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link
+            href={`/action-items/${item.id}`}
+            className="flex flex-col gap-2 px-4 py-3.5 transition-colors duration-150 active:bg-muted"
+          >
+            <span className="flex items-start justify-between gap-3">
+              <span className="min-w-0 font-medium leading-snug">{item.title}</span>
+              <DeadlineTag deadline={item.deadline} status={item.status} today={today} />
+            </span>
+            {show("meeting") && item.meeting ? (
+              <span className="truncate text-[13px] text-muted-foreground">{item.meeting.title}</span>
+            ) : null}
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-text-secondary">
+              <StatusLabel status={item.status} />
+              {show("priority") ? <PriorityLabel priority={item.priority} /> : null}
+              <span className="truncate">{item.pic?.full_name ?? "Tanpa PIC"}</span>
+              <span className="ml-auto font-mono text-xs text-muted-foreground tabular">{formatDate(item.deadline)}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function ActionItemRows({ items, today, show }: Part) {
+  return (
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">

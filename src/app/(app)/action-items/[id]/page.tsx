@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Pencil, Trash2, X } from "lucide-react"
+import { ArrowLeft, MessageSquarePlus, Pencil, Trash2, X } from "lucide-react"
 import { deleteActionItem, deleteActionItemUpdate } from "@/actions/action-items"
 import { ActionItemDialog } from "@/components/action-item-dialog"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -164,7 +164,10 @@ export default async function ActionItemDetailPage({ params }: Params) {
             </section>
           ) : null}
 
-          <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/8 sm:p-6">
+          <section
+            id="history"
+            className="flex scroll-mt-20 flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/8 sm:p-6"
+          >
             <div className="flex items-baseline justify-between">
               <h2 className="text-[15px] font-medium">History</h2>
               <span className="font-mono text-xs text-muted-foreground tabular">{updates.length} catatan</span>
@@ -210,6 +213,29 @@ export default async function ActionItemDetailPage({ params }: Params) {
           </dl>
         </aside>
       </div>
+
+      {editable ? (
+        // Aksi utama di mobile, menempel di atas bottom nav.
+        <div className="sticky bottom-above-nav z-20 -mx-4 flex gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:hidden">
+          <ActionItemDialog
+            item={item}
+            people={people}
+            prokers={prokers}
+            meetings={meetingOptions}
+            priorityPeopleIds={participantIds}
+            trigger={
+              <Button variant="outline" className="h-11 flex-1">
+                <Pencil strokeWidth={1.5} />
+                Ubah
+              </Button>
+            }
+          />
+          <a href="#history" className={buttonVariants({ className: "h-11 flex-1" })}>
+            <MessageSquarePlus strokeWidth={1.5} />
+            Tulis update
+          </a>
+        </div>
+      ) : null}
     </div>
   )
 }

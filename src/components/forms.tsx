@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react"
 import { useFormStatus } from "react-dom"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
@@ -44,14 +44,21 @@ export function SubmitButton({
   children,
   pendingLabel,
   className,
+  name,
+  value,
+  variant,
 }: {
   children: ReactNode
   pendingLabel?: string
   className?: string
+  /** name/value ikut terkirim di FormData, misalnya intent=publish. */
+  name?: string
+  value?: string
+  variant?: ComponentProps<typeof Button>["variant"]
 }) {
   const { pending } = useFormStatus()
   return (
-    <Button type="submit" disabled={pending} className={className}>
+    <Button type="submit" name={name} value={value} variant={variant} disabled={pending} className={className}>
       {pending ? <Loader2 className="animate-spin" /> : null}
       {pending ? (pendingLabel ?? "Menyimpan") : children}
     </Button>

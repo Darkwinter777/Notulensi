@@ -13,7 +13,7 @@ export async function listMeetings(params: { q?: string; page: number; participa
     .from("meetings")
     .select(
       [
-        "id, title, meeting_date, participants, external_participants, created_by",
+        "id, title, meeting_date, participants, external_participants, created_by, status",
         "creator:profiles!meetings_created_by_fkey(id, full_name)",
         "action_items(status)",
         MEMBERS,

@@ -1,4 +1,5 @@
 import { MobileHeader, Sidebar, type NavUser } from "@/components/app-nav"
+import { BottomNav } from "@/components/bottom-nav"
 import { getSessionClaims, requireUser } from "@/lib/data/auth"
 import { createClient } from "@/lib/supabase/server"
 import { OPEN_STATUSES } from "@/lib/types"
@@ -31,8 +32,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar user={navUser} />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileHeader user={navUser} />
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-bottom-nav sm:px-8 sm:pt-8 md:pb-8">{children}</main>
       </div>
+      <BottomNav user={navUser} />
     </div>
   )
 }

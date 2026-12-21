@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { addDays, dayOfMonth, diffDays, weekdayShort } from "@/lib/dates"
 import { StatusDot } from "@/components/marks"
+import { SnapScroller } from "@/components/snap-scroller"
 import type { ActionItemWithRelations } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -27,10 +28,10 @@ export function DeadlineStrip({
   })
 
   return (
-    <div className="overflow-x-auto">
+    <SnapScroller label="Deadline dua minggu ke depan">
       <div
-        className="grid min-w-[1040px]"
-        style={{ gridTemplateColumns: `132px repeat(${days}, minmax(0, 1fr))` }}
+        className="grid w-max min-w-full"
+        style={{ gridTemplateColumns: `132px repeat(${days}, minmax(132px, 1fr))` }}
       >
         <Column
           header={
@@ -66,13 +67,14 @@ export function DeadlineStrip({
                 </>
               }
               items={byDate.get(date) ?? []}
+              focus={isToday}
               className={cn(weekend && "bg-foreground/[0.02]", isToday && "bg-ink-soft/60 shadow-[inset_0_3px_0_var(--ink)]")}
               today={today}
             />
           )
         })}
       </div>
-    </div>
+    </SnapScroller>
   )
 }
 
@@ -82,7 +84,9 @@ function Column({
   className,
   showDue,
   today,
+  focus,
 }: {
+  focus?: boolean
   header: React.ReactNode
   items: ActionItemWithRelations[]
   className?: string
@@ -92,7 +96,10 @@ function Column({
   const visible = items.slice(0, MAX_PER_DAY)
   const hidden = items.length - visible.length
   return (
-    <div className={cn("flex min-h-[208px] flex-col border-r last:border-r-0", className)}>
+    <div
+      data-snap-focus={focus || undefined}
+      className={cn("flex min-h-[208px] snap-start flex-col border-r last:border-r-0", className)}
+    >
       <div className="flex h-16 flex-col justify-between border-b px-3 py-2.5">{header}</div>
       <ul className="flex flex-col gap-1 p-1.5">
         {visible.map((item) => (

@@ -134,24 +134,29 @@ export async function listActionItemUpdates(actionItemId: string): Promise<Actio
 
 const DASHBOARD_HORIZON_DAYS = 14
 
-export async function getDashboardData() {
+/** picId diisi untuk mode "Milik saya": metrik, strip dan daftar hanya untuk item dengan PIC tersebut. */
+export async function getDashboardData(scope: { picId?: string } = {}) {
   const supabase = await createClient()
   const today = todayISO()
   const horizonEnd = addDays(today, DASHBOARD_HORIZON_DAYS - 1)
 
-  const countWhere = () =>
-    supabase.from("action_items").select("id", { count: "exact", head: true })
+  const countWhere = () => {
+    const q = supabase.from("action_items").select("id", { count: "exact", head: true })
+    return scope.picId ? q.eq("pic_id", scope.picId) : q
+  }
+  const upcomingQuery = () => {
+    const q = supabase.from("action_items").select(ACTION_ITEM_SELECT)
+    return scope.picId ? q.eq("pic_id", scope.picId) : q
+  }
 
   const [meetings, overdue, inProgress, done, onHold, open, upcoming] = await Promise.all([
-    supabase.from("meetings").select("id", { count: "exact", head: true }),
+    supabase.from("meetings").select("id", { count: "exact", head: true }).eq("status", "published"),
     countWhere().lt("deadline", today).in("status", [...OPEN_STATUSES]),
     countWhere().eq("status", "In Progress"),
     countWhere().eq("status", "Done"),
     countWhere().eq("status", "On Hold"),
     countWhere().in("status", [...OPEN_STATUSES]),
-    supabase
-      .from("action_items")
-      .select(ACTION_ITEM_SELECT)
+    upcomingQuery()
       .in("status", [...OPEN_STATUSES])
       .not("deadline", "is", null)
       .lte("deadline", horizonEnd)

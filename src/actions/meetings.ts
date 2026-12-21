@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { requireUser } from "@/lib/data/auth"
 import { isUuid } from "@/lib/data/search"
@@ -48,52 +49,109 @@ async function syncParticipants(supabase: SupabaseClient, meetingId: string, use
   return null
 }
 
-export async function createMeeting(_prev: FormState, formData: FormData): Promise<FormState> {
-  const user = await requireUser()
-  const parsed = meetingSchema.safeParse(formToObject(formData))
-  if (!parsed.success) return invalid(parsed.error)
+/** Hasil autosave: dipakai form untuk menampilkan status penyimpanan, tanpa toast. */
+export type AutosaveResult =
+  | { ok: true; id: string; savedAt: string }
+  | { ok: false; message: string }
 
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("meetings")
-    .insert({ ...meetingRow(parsed.data), created_by: user.id })
-    .select("id")
-    .single()
-
-  if (error) return dbError(error, "createMeeting")
-  const syncError = await syncParticipants(supabase, data.id, parsed.data.participant_ids)
-  if (syncError) return dbError(syncError, "createMeeting.participants")
-
-  revalidatePath("/meetings")
-  revalidatePath("/dashboard")
-  redirect(`/meetings/${data.id}`)
+/** Insert atau update baris meeting beserta pesertanya. Tidak me-redirect. */
+async function persistMeeting(
+  supabase: SupabaseClient,
+  userId: string,
+  id: string | null,
+  input: MeetingInput,
+  publish: boolean,
+): Promise<{ id: string } | FormState> {
+  const row = meetingRow(input)
+  if (id) {
+    const patch = publish ? { ...row, status: "published" as const } : row
+    const { data, error } = await supabase.from("meetings").update(patch).eq("id", id).select("id")
+    if (error) return dbError(error, "saveMeeting")
+    if (!data?.length) return NO_ACCESS
+  } else {
+    const { data, error } = await supabase
+      .from("meetings")
+      .insert({ ...row, created_by: userId, status: publish ? "published" : "draft" })
+      .select("id")
+      .single()
+    if (error) return dbError(error, "saveMeeting")
+    id = data.id as string
+  }
+  const syncError = await syncParticipants(supabase, id, input.participant_ids)
+  if (syncError) return dbError(syncError, "saveMeeting.participants")
+  return { id }
 }
 
-export async function updateMeeting(
-  id: string,
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  await requireUser()
-  if (!isUuid(id)) return { ok: false, message: "Meeting tidak ditemukan" }
+function meetingIdFrom(formData: FormData): string | null | undefined {
+  const raw = String(formData.get("meeting_id") ?? "").trim()
+  if (!raw) return null
+  return isUuid(raw) ? raw : undefined
+}
+
+/**
+ * Simpan dari tombol form. intent=publish mempublikasikan draft;
+ * tanpa intent, meeting baru tersimpan sebagai draft dan meeting lama tetap pada statusnya.
+ */
+export async function saveMeeting(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser()
+  const id = meetingIdFrom(formData)
+  if (id === undefined) return { ok: false, message: "Meeting tidak ditemukan" }
   const parsed = meetingSchema.safeParse(formToObject(formData))
   if (!parsed.success) return invalid(parsed.error)
 
+  const publish = formData.get("intent") === "publish"
+  const supabase = await createClient()
+  const result = await persistMeeting(supabase, user.id, id, parsed.data, publish)
+  if (!("id" in result)) return result
+
+  revalidatePath("/meetings")
+  revalidatePath(`/meetings/${result.id}`)
+  revalidatePath("/dashboard")
+  redirect(`/meetings/${result.id}`)
+}
+
+/** Autosave draft. Meeting yang sudah dipublikasikan tidak di-autosave supaya editan setengah jadi tidak tampil. */
+export async function autosaveMeeting(formData: FormData): Promise<AutosaveResult> {
+  const user = await requireUser()
+  const id = meetingIdFrom(formData)
+  if (id === undefined) return { ok: false, message: "Meeting tidak ditemukan" }
+  const parsed = meetingSchema.safeParse(formToObject(formData))
+  if (!parsed.success) {
+    const first = (Object.values(z.flattenError(parsed.error).fieldErrors) as (string[] | undefined)[])[0]?.[0]
+    return { ok: false, message: first ?? "Isian belum lengkap" }
+  }
+
+  const supabase = await createClient()
+  if (id) {
+    const { data: current } = await supabase.from("meetings").select("status").eq("id", id).maybeSingle()
+    if (!current) return { ok: false, message: "Meeting tidak ditemukan" }
+    if (current.status !== "draft") return { ok: false, message: "Meeting sudah dipublikasikan" }
+  }
+  const result = await persistMeeting(supabase, user.id, id, parsed.data, false)
+  if (!("id" in result)) return { ok: false, message: result.message ?? "Gagal menyimpan" }
+
+  revalidatePath("/meetings")
+  return { ok: true, id: result.id, savedAt: new Date().toISOString() }
+}
+
+/** Publikasikan draft dari halaman detail. */
+export async function publishMeeting(id: string): Promise<FormState> {
+  await requireUser()
+  if (!isUuid(id)) return { ok: false, message: "Meeting tidak ditemukan" }
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("meetings")
-    .update(meetingRow(parsed.data))
+    .update({ status: "published" })
     .eq("id", id)
+    .eq("status", "draft")
     .select("id")
-
-  if (error) return dbError(error, "updateMeeting")
-  if (!data?.length) return NO_ACCESS
-  const syncError = await syncParticipants(supabase, id, parsed.data.participant_ids)
-  if (syncError) return dbError(syncError, "updateMeeting.participants")
+  if (error) return dbError(error, "publishMeeting")
+  if (!data?.length) return { ok: false, message: "Meeting sudah dipublikasikan atau kamu tidak punya akses" }
 
   revalidatePath("/meetings")
   revalidatePath(`/meetings/${id}`)
-  redirect(`/meetings/${id}`)
+  revalidatePath("/dashboard")
+  return { ok: true, message: "Meeting dipublikasikan" }
 }
 
 export async function deleteMeeting(id: string): Promise<FormState> {

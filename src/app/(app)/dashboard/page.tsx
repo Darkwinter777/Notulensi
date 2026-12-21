@@ -6,6 +6,7 @@ import { DeadlineStrip } from "@/components/deadline-strip"
 import { StatusDot } from "@/components/marks"
 import { EmptyState, PageHeader } from "@/components/page-header"
 import { getDashboardData } from "@/lib/data/action-items"
+import { requireUser } from "@/lib/data/auth"
 import { diffDays, formatLongDate } from "@/lib/dates"
 import { OPEN_STATUSES, type Status } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -17,11 +18,15 @@ const DUE_SOON_DAYS = 7
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>
+  searchParams: Promise<{ status?: string; scope?: string }>
 }) {
-  const { status: rawStatus } = await searchParams
+  const { status: rawStatus, scope: rawScope } = await searchParams
   const statusFilter = OPEN_STATUSES.find((s) => s === rawStatus)
-  const { today, counts, upcoming, horizonDays } = await getDashboardData()
+  const mine = rawScope === "mine"
+  const user = await requireUser()
+  const { today, counts, upcoming, horizonDays } = await getDashboardData(mine ? { picId: user.id } : {})
+  // Tautan ke daftar action item ikut membawa filter PIC saat mode "Milik saya".
+  const listHref = (query: string) => `/action-items?${query}${mine ? `&pic=${user.id}` : ""}`
 
   const attention = upcoming.filter(
     (i) =>
@@ -36,23 +41,25 @@ export default async function DashboardPage({
         title="Dashboard"
         description={
           <>
-            {formatLongDate(today)} · <span className="tabular">{counts.open}</span> action item masih terbuka
+            {formatLongDate(today)} · <span className="tabular">{counts.open}</span> action item
+            {mine ? " milikmu" : ""} masih terbuka
           </>
         }
+        actions={<ScopeToggle mine={mine} status={statusFilter} />}
       />
 
       <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Stat
           label="Lewat deadline"
           value={counts.overdue}
-          href="/action-items?deadline=overdue"
+          href={listHref("deadline=overdue")}
           tone={counts.overdue > 0 ? "negative" : undefined}
           note={counts.overdue > 0 ? "perlu ditindaklanjuti" : "semua sesuai jadwal"}
           className="col-span-2 md:col-span-1"
         />
-        <Stat label="In Progress" value={counts.inProgress} href="/action-items?status=In+Progress" dot="In Progress" />
-        <Stat label="On Hold" value={counts.onHold} href="/action-items?status=On+Hold" dot="On Hold" />
-        <Stat label="Done" value={counts.done} href="/action-items?status=Done" dot="Done" />
+        <Stat label="In Progress" value={counts.inProgress} href={listHref("status=In+Progress")} dot="In Progress" />
+        <Stat label="On Hold" value={counts.onHold} href={listHref("status=On+Hold")} dot="On Hold" />
+        <Stat label="Done" value={counts.done} href={listHref("status=Done")} dot="Done" />
         <Stat label="Total meeting" value={counts.meetings} href="/meetings" className="col-span-2 md:col-span-1" />
       </section>
 
@@ -73,7 +80,7 @@ export default async function DashboardPage({
           <h2 id="attention-title" className="text-base font-semibold">
             Overdue dan jatuh tempo 7 hari
           </h2>
-          <StatusChips active={statusFilter} />
+          <StatusChips active={statusFilter} mine={mine} />
         </div>
         <div className="overflow-hidden surface">
           {attention.length ? (
@@ -81,7 +88,7 @@ export default async function DashboardPage({
               <ActionItemTable items={attention.slice(0, 20)} today={today} hide={["priority"]} />
               <div className="border-t px-4 py-3">
                 <Link
-                  href="/action-items?status=open"
+                  href={listHref("status=open")}
                   className="inline-flex items-center gap-1.5 text-[13px] text-text-secondary transition-colors hover:text-foreground"
                 >
                   Semua action item terbuka
@@ -91,7 +98,13 @@ export default async function DashboardPage({
             </>
           ) : (
             <EmptyState
-              title={statusFilter ? `Tidak ada item ${statusFilter} yang mendesak` : "Tidak ada yang mendesak"}
+              title={
+                statusFilter
+                  ? `Tidak ada item ${statusFilter} yang mendesak`
+                  : mine
+                    ? "Tidak ada tugasmu yang mendesak"
+                    : "Tidak ada yang mendesak"
+              }
               description="Belum ada action item yang lewat deadline atau jatuh tempo dalam 7 hari"
             />
           )}
@@ -140,7 +153,46 @@ function Stat({
   )
 }
 
-function StatusChips({ active }: { active?: Status }) {
+function dashboardHref(params: { status?: Status; mine: boolean }) {
+  const q = new URLSearchParams()
+  if (params.mine) q.set("scope", "mine")
+  if (params.status) q.set("status", params.status)
+  const qs = q.toString()
+  return qs ? `/dashboard?${qs}` : "/dashboard"
+}
+
+/** Semua / Milik saya: mengubah metrik, strip deadline dan daftar mendesak. */
+function ScopeToggle({ mine, status }: { mine: boolean; status?: Status }) {
+  const options = [
+    { label: "Semua", value: false },
+    { label: "Milik saya", value: true },
+  ]
+  return (
+    <div role="group" aria-label="Cakupan dashboard" className="inline-flex items-center gap-1 rounded-full bg-muted p-1">
+      {options.map((o) => {
+        const selected = o.value === mine
+        return (
+          <Link
+            key={o.label}
+            href={dashboardHref({ status, mine: o.value })}
+            scroll={false}
+            aria-pressed={selected}
+            className={cn(
+              "inline-flex h-9 items-center rounded-full px-4 text-[13px] transition-colors duration-150 sm:h-8",
+              selected
+                ? "bg-card font-medium text-foreground shadow-[var(--shadow-card)]"
+                : "text-text-secondary hover:text-foreground",
+            )}
+          >
+            {o.label}
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
+
+function StatusChips({ active, mine }: { active?: Status; mine: boolean }) {
   const chips: { label: string; value?: Status }[] = [
     { label: "Semua" },
     ...OPEN_STATUSES.map((s) => ({ label: s, value: s })),
@@ -152,7 +204,7 @@ function StatusChips({ active }: { active?: Status }) {
         return (
           <Link
             key={chip.label}
-            href={chip.value ? `/dashboard?status=${encodeURIComponent(chip.value)}` : "/dashboard"}
+            href={dashboardHref({ status: chip.value, mine })}
             scroll={false}
             aria-pressed={selected}
             className={cn(

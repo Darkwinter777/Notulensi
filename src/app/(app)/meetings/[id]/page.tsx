@@ -14,6 +14,7 @@ import { listMeetingActionItems } from "@/lib/data/action-items"
 import { listMeetingOptions, listPeople, listProkers } from "@/lib/data/lookups"
 import { getMeeting, participantNames } from "@/lib/data/meetings"
 import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates"
+import { PublishButton } from "./publish-button"
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -50,6 +51,7 @@ export default async function MeetingDetailPage({ params }: Params) {
   const editable = canEditMeeting(meeting, user)
   const openCount = items.filter((i) => !isClosed(i.status)).length
   const names = participantNames(meeting)
+  const isDraft = meeting.status === "draft"
   const participantIds = meeting.members.flatMap((m) => (m.user ? [m.user.id] : []))
   // Meeting ini mungkin lebih lama dari 100 opsi terbaru, pastikan tetap ada di pilihan.
   const meetingOptions = meetings.some((m) => m.id === id)
@@ -65,7 +67,11 @@ export default async function MeetingDetailPage({ params }: Params) {
         </Link>
         {editable ? (
           <div className="flex items-center gap-2">
-            <Link href={`/meetings/${id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            {isDraft ? <PublishButton meetingId={id} className="hidden h-8 md:inline-flex" /> : null}
+            <Link
+              href={`/meetings/${id}/edit`}
+              className={buttonVariants({ variant: "outline", size: "sm", className: "hidden md:inline-flex" })}
+            >
               <Pencil strokeWidth={1.5} />
               Ubah
             </Link>
@@ -90,7 +96,19 @@ export default async function MeetingDetailPage({ params }: Params) {
 
       <article className="rounded-xl bg-card px-5 ring-1 ring-foreground/8 sm:px-10">
         <header className="flex flex-col gap-4 pt-8 pb-6 sm:pt-10">
-          <p className="font-mono text-xs text-muted-foreground tabular">{formatLongDate(meeting.meeting_date)}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {isDraft ? (
+              <span className="inline-flex h-6 items-center rounded-full bg-warning/10 px-2.5 text-xs font-medium text-warning">
+                Draft
+              </span>
+            ) : null}
+            <p className="font-mono text-xs text-muted-foreground tabular">{formatLongDate(meeting.meeting_date)}</p>
+          </div>
+          {isDraft ? (
+            <p className="text-[13px] text-text-secondary">
+              Draft hanya terlihat oleh notulis dan admin sampai dipublikasikan
+            </p>
+          ) : null}
           <h1 className="font-serif text-[32px] leading-[1.15] font-normal tracking-[-0.01em] text-balance sm:text-[40px]">
             {meeting.title}
           </h1>
@@ -152,6 +170,36 @@ export default async function MeetingDetailPage({ params }: Params) {
           )}
         </div>
       </section>
+
+      {/* Aksi utama di mobile, menempel di atas bottom nav. */}
+      <div className="sticky bottom-above-nav z-20 -mx-4 flex gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:hidden">
+        {editable ? (
+          <Link
+            href={`/meetings/${id}/edit`}
+            className={buttonVariants({ variant: "outline", className: "h-11 flex-1" })}
+          >
+            <Pencil strokeWidth={1.5} />
+            Ubah
+          </Link>
+        ) : null}
+        {editable && isDraft ? (
+          <PublishButton meetingId={id} className="h-11 flex-1" />
+        ) : (
+          <ActionItemDialog
+            people={people}
+            prokers={prokers}
+            meetings={meetingOptions}
+            defaultMeetingId={id}
+            priorityPeopleIds={participantIds}
+            trigger={
+              <Button className="h-11 flex-1">
+                <Plus strokeWidth={1.5} />
+                Action item
+              </Button>
+            }
+          />
+        )}
+      </div>
     </div>
   )
 }

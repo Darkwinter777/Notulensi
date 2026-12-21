@@ -41,10 +41,12 @@ type Props = ActionItemLookups & {
   defaultMeetingId?: string
   /** Peserta meeting terkait. Ditaruh paling atas di pilihan PIC. */
   priorityPeopleIds?: string[]
+  /** Buka dialog saat pertama dirender, misalnya dari tombol + di bottom nav. */
+  defaultOpen?: boolean
 }
 
-export function ActionItemDialog({ trigger, item, ...rest }: Props) {
-  const [open, setOpen] = useState(false)
+export function ActionItemDialog({ trigger, item, defaultOpen = false, ...rest }: Props) {
+  const [open, setOpen] = useState(defaultOpen)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={trigger} />

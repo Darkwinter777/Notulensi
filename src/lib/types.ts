@@ -36,6 +36,9 @@ export type Proker = {
   created_at: string
 }
 
+export const MEETING_STATUSES = ["draft", "published"] as const
+export type MeetingStatus = (typeof MEETING_STATUSES)[number]
+
 export type Meeting = {
   id: string
   title: string
@@ -46,6 +49,8 @@ export type Meeting = {
   agenda: string | null
   discussion: string | null
   decisions: string | null
+  status: MeetingStatus
+  published_at: string | null
   created_by: string
   created_at: string
   updated_at: string
@@ -58,7 +63,7 @@ export type MeetingWithMeta = Meeting & {
 
 export type MeetingListItem = Pick<
   Meeting,
-  "id" | "title" | "meeting_date" | "participants" | "external_participants" | "created_by"
+  "id" | "title" | "meeting_date" | "participants" | "external_participants" | "created_by" | "status"
 > & {
   creator: PersonRef | null
   members: { user: PersonRef | null }[]

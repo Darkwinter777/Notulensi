@@ -126,6 +126,11 @@ export default async function MeetingsPage({
                         <Link href={`/meetings/${m.id}`} className="font-medium underline-offset-4 group-hover:underline">
                           {m.title}
                         </Link>
+                        {m.status === "draft" ? (
+                          <span className="ml-2 inline-flex h-5 items-center rounded-full bg-warning/10 px-2 align-middle text-[11px] font-medium text-warning">
+                            Draft
+                          </span>
+                        ) : null}
                       </TableCell>
                       <TableCell className="hidden max-w-64 truncate text-text-secondary md:table-cell">
                         {everyone.length ? everyone.join(", ") : "-"}

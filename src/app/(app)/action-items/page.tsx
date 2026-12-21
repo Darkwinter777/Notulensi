@@ -46,6 +46,7 @@ export default async function ActionItemsPage({
             people={people}
             prokers={prokers}
             meetings={meetings}
+            defaultOpen={sp.new === "1"}
             trigger={
               <Button>
                 <Plus strokeWidth={1.5} />

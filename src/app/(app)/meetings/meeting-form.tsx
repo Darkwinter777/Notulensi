@@ -1,14 +1,15 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState } from "react"
-import { createMeeting, updateMeeting } from "@/actions/meetings"
+import { useActionState, useRef, useState, type FormEvent, type MouseEvent } from "react"
+import { saveMeeting } from "@/actions/meetings"
 import { Field, FormMessage, SubmitButton, useActionToast } from "@/components/forms"
 import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { IDLE, type MeetingWithMeta, type PersonRef } from "@/lib/types"
 import { ParticipantPicker } from "./participant-picker"
+import { useMeetingAutosave, type AutosaveStatus } from "./use-meeting-autosave"
 
 type Props = {
   meeting?: MeetingWithMeta
@@ -22,13 +23,56 @@ export function MeetingForm({ meeting, today, people, currentUserId }: Props) {
   const selectedIds = meeting
     ? meeting.members.flatMap((m) => (m.user ? [m.user.id] : []))
     : [currentUserId]
-  const submit = meeting ? updateMeeting.bind(null, meeting.id) : createMeeting
-  const [state, action] = useActionState(submit, IDLE)
+  const isDraft = !meeting || meeting.status === "draft"
+  const [state, action] = useActionState(saveMeeting, IDLE)
   useActionToast(state)
   const err = state.fieldErrors ?? {}
 
+  const formRef = useRef<HTMLFormElement>(null)
+  const [draftId, setDraftId] = useState<string | null>(meeting?.id ?? null)
+  const autosave = useMeetingAutosave({
+    enabled: isDraft,
+    formRef,
+    initialId: meeting?.id ?? null,
+    onCreated: (id) => {
+      setDraftId(id)
+      // URL ikut pindah ke halaman edit draft tanpa me-remount form.
+      window.history.replaceState(null, "", `/meetings/${id}/edit`)
+    },
+  })
+
+  // Tunggu autosave yang sedang jalan supaya submit tidak membuat draft kedua.
+  const resubmitting = useRef(false)
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    if (resubmitting.current) {
+      resubmitting.current = false
+      return
+    }
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
+    const form = e.currentTarget
+    e.preventDefault()
+    void autosave.settle().then(() => {
+      const hidden = form.elements.namedItem("meeting_id") as HTMLInputElement | null
+      if (hidden) hidden.value = autosave.currentId() ?? ""
+      resubmitting.current = true
+      form.requestSubmit(submitter ?? undefined)
+    })
+  }
+  function onPickerClick(e: MouseEvent<HTMLFormElement>) {
+    if ((e.target as HTMLElement).closest("[aria-pressed]")) autosave.schedule()
+  }
+
   return (
-    <form action={action} className="flex flex-col gap-6" noValidate>
+    <form
+      ref={formRef}
+      action={action}
+      onSubmit={onSubmit}
+      onInput={autosave.schedule}
+      onClick={onPickerClick}
+      className="flex flex-col gap-6"
+      noValidate
+    >
+      <input type="hidden" name="meeting_id" value={draftId ?? ""} readOnly />
       <FormMessage state={state} />
 
       <div className="grid gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/8 sm:grid-cols-[1fr_200px] sm:p-6">
@@ -87,12 +131,48 @@ export function MeetingForm({ meeting, today, people, currentUserId }: Props) {
         </Field>
       </div>
 
-      <div className="flex items-center justify-end gap-2">
-        <Link href={meeting ? `/meetings/${meeting.id}` : "/meetings"} className={buttonVariants({ variant: "outline" })}>
+      <div className="sticky bottom-above-nav z-20 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 md:bottom-0">
+        {isDraft ? <AutosaveNote status={autosave.status} /> : null}
+        <Link
+          href={draftId ? `/meetings/${draftId}` : "/meetings"}
+          className={buttonVariants({ variant: "ghost", className: "h-11 md:h-9" })}
+        >
           Batal
         </Link>
-        <SubmitButton>{meeting ? "Simpan perubahan" : "Simpan meeting"}</SubmitButton>
+        {isDraft ? (
+          <>
+            <SubmitButton variant="outline" className="h-11 md:h-9">
+              Simpan draft
+            </SubmitButton>
+            <SubmitButton name="intent" value="publish" pendingLabel="Memproses" className="h-11 md:h-9">
+              Publikasikan
+            </SubmitButton>
+          </>
+        ) : (
+          <SubmitButton className="h-11 md:h-9">Simpan perubahan</SubmitButton>
+        )}
       </div>
     </form>
+  )
+}
+
+const timeFormat = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" })
+
+function AutosaveNote({ status }: { status: AutosaveStatus }) {
+  const text =
+    status.kind === "saving"
+      ? "Menyimpan draft"
+      : status.kind === "saved"
+        ? `Draft tersimpan ${timeFormat.format(new Date(status.at))}`
+        : status.kind === "error"
+          ? `Belum tersimpan: ${status.message}`
+          : "Draft disimpan otomatis"
+  return (
+    <p
+      aria-live="polite"
+      className={`mr-auto basis-full text-xs sm:basis-auto ${status.kind === "error" ? "text-warning" : "text-muted-foreground"}`}
+    >
+      {text}
+    </p>
   )
 }
