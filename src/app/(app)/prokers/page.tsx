@@ -8,13 +8,23 @@ import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { requireUser } from "@/lib/data/auth"
 import { listProkersWithCounts } from "@/lib/data/lookups"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { ProkerDialog } from "./proker-dialog"
 
 export const metadata: Metadata = { title: "Proker" }
 
+/** Chat ID grup Telegram per proker. Kolom ini tidak bisa dibaca client, jadi hanya dimuat untuk admin lewat service role. */
+async function loadProkerChatIds(): Promise<Map<string, string>> {
+  const admin = createAdminClient()
+  if (!admin) return new Map()
+  const { data } = await admin.from("prokers").select("id, telegram_chat_id").not("telegram_chat_id", "is", null)
+  return new Map((data ?? []).map((row) => [row.id as string, row.telegram_chat_id as string]))
+}
+
 export default async function ProkersPage() {
   const [user, prokers] = await Promise.all([requireUser(), listProkersWithCounts()])
   const isAdmin = user.profile.role === "admin"
+  const chatIds = isAdmin ? await loadProkerChatIds() : new Map<string, string>()
 
   return (
     <div className="rise-in flex flex-col gap-6">
@@ -77,6 +87,7 @@ export default async function ProkersPage() {
                       <div className="flex justify-end gap-1">
                         <ProkerDialog
                           proker={p}
+                          chatId={chatIds.get(p.id) ?? null}
                           trigger={
                             <Button variant="ghost" size="icon-sm" aria-label={`Ubah ${p.name}`}>
                               <Pencil strokeWidth={1.5} />

@@ -1,20 +1,12 @@
-import { timingSafeEqual } from "node:crypto"
+import { isCronAuthorized } from "@/lib/cron-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 // Dipanggil Vercel Cron sekali sehari supaya project Supabase (paket gratis)
 // tidak di-pause karena tidak ada aktivitas selama 7 hari.
 export const dynamic = "force-dynamic"
 
-function isAuthorized(request: Request): boolean {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return false
-  const given = Buffer.from(request.headers.get("authorization") ?? "")
-  const expected = Buffer.from(`Bearer ${secret}`)
-  return given.length === expected.length && timingSafeEqual(given, expected)
-}
-
 export async function GET(request: Request) {
-  if (!isAuthorized(request)) {
+  if (!isCronAuthorized(request)) {
     return Response.json({ ok: false }, { status: 401 })
   }
 

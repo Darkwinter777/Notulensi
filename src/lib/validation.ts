@@ -102,6 +102,34 @@ export const prokerSchema = z.object({
   description: optionalText(500),
 })
 
+/** Chat id grup Telegram, opsional. Kosong = tidak ada grup. */
+export const prokerChatSchema = z.object({
+  telegram_chat_id: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .pipe(z.string().regex(/^-?\d{1,20}$/, { message: "Chat ID berupa angka, misalnya -1001234567890" }).nullable()),
+})
+
+const optionalTime = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v ? v.slice(0, 5) : null))
+  .pipe(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { message: "Format jam HH:MM" }).nullable())
+
+export const telegramPrefsSchema = z
+  .object({
+    notifications: z.literal("on").optional(),
+    quiet_start: optionalTime,
+    quiet_end: optionalTime,
+  })
+  .refine((d) => (d.quiet_start === null) === (d.quiet_end === null), {
+    message: "Isi jam mulai dan selesai, atau kosongkan keduanya",
+    path: ["quiet_end"],
+  })
+
 export const roleSchema = z.object({
   user_id: z.uuid(),
   role: z.enum(ROLES),

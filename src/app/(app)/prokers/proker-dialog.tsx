@@ -18,7 +18,9 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { IDLE, type Proker } from "@/lib/types"
 
-export function ProkerDialog({ trigger, proker }: { trigger: ReactElement; proker?: Proker }) {
+type ProkerDialogProps = { trigger: ReactElement; proker?: Proker; chatId?: string | null }
+
+export function ProkerDialog({ trigger, proker, chatId = null }: ProkerDialogProps) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -28,13 +30,13 @@ export function ProkerDialog({ trigger, proker }: { trigger: ReactElement; proke
           <DialogTitle>{proker ? "Ubah proker" : "Proker baru"}</DialogTitle>
           <DialogDescription>Program kerja yang menjadi payung action item</DialogDescription>
         </DialogHeader>
-        <ProkerForm proker={proker} onDone={() => setOpen(false)} />
+        <ProkerForm proker={proker} chatId={chatId} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   )
 }
 
-function ProkerForm({ proker, onDone }: { proker?: Proker; onDone: () => void }) {
+function ProkerForm({ proker, chatId, onDone }: { proker?: Proker; chatId: string | null; onDone: () => void }) {
   const [state, action] = useActionState(saveProker.bind(null, proker?.id ?? null), IDLE)
   useActionToast(state, onDone)
   const err = state.fieldErrors ?? {}
@@ -47,6 +49,21 @@ function ProkerForm({ proker, onDone }: { proker?: Proker; onDone: () => void })
       </Field>
       <Field label="Deskripsi" htmlFor="proker-description" error={err.description}>
         <Textarea id="proker-description" name="description" rows={3} defaultValue={proker?.description ?? ""} />
+      </Field>
+      <Field
+        label="Chat ID grup Telegram"
+        htmlFor="proker-chat"
+        error={err.telegram_chat_id}
+        hint="Opsional. Tambahkan bot ke grup, ketik /chatid di grup, lalu salin angkanya ke sini"
+      >
+        <Input
+          id="proker-chat"
+          name="telegram_chat_id"
+          inputMode="numeric"
+          placeholder="-1001234567890"
+          defaultValue={chatId ?? ""}
+          className="font-mono"
+        />
       </Field>
       <DialogFooter className="mt-2">
         <DialogClose render={<Button type="button" variant="outline" />}>Batal</DialogClose>

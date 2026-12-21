@@ -1,7 +1,7 @@
 "use server"
 
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { siteOrigin } from "@/lib/site-url"
 import { createClient } from "@/lib/supabase/server"
 import { credentialsSchema, formToObject, invalid, registerSchema } from "@/lib/validation"
 import type { FormState } from "@/lib/types"
@@ -28,14 +28,6 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   }
 
   redirect(safeNext(formData.get("next")))
-}
-
-async function siteOrigin(): Promise<string> {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")
-  const h = await headers()
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")
-  return `${proto}://${host}`
 }
 
 /** Domain yang boleh mendaftar, dari ALLOWED_REGISTER_DOMAINS (dipisah koma). Kosong = semua. */

@@ -2,12 +2,15 @@
 
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { after } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { requireUser } from "@/lib/data/auth"
 import { isUuid } from "@/lib/data/search"
 import { actionItemSchema, formToObject, invalid, updateNoteSchema } from "@/lib/validation"
 import { isClosed, needsClosingNote, needsDeadlineReason } from "@/lib/action-item-rules"
 import type { FormState, Status } from "@/lib/types"
+import { siteOrigin } from "@/lib/site-url"
+import { notifyActionItemAssigned, safely, type AssignReason } from "@/lib/telegram/notify"
 import { NO_ACCESS, dbError } from "./shared"
 
 const CLOSING_NOTE_REQUIRED = "Catatan penutup wajib diisi saat status menjadi Done atau Cancelled"
@@ -27,6 +30,12 @@ function flowErrors(
   }
   if (!Object.keys(fieldErrors).length) return null
   return { ok: false, message: "Periksa kembali isian yang ditandai", fieldErrors }
+}
+
+/** DM Telegram ke PIC setelah respons terkirim, supaya simpan tidak menunggu Telegram. */
+async function schedulePicNotice(itemId: string, actorId: string, reason: AssignReason) {
+  const origin = await siteOrigin()
+  after(() => safely("assign", () => notifyActionItemAssigned({ itemId, actorId, reason, origin })))
 }
 
 function revalidateActionItem(id?: string, meetingId?: string | null) {
@@ -61,12 +70,13 @@ export async function saveActionItem(
       .single()
     if (error) return dbError(error, "createActionItem")
     revalidateActionItem(data.id, parsed.data.meeting_id)
+    if (fields.pic_id) await schedulePicNotice(data.id, user.id, "created")
     return { ok: true, message: "Action item ditambahkan" }
   }
 
   const { data: current, error: readError } = await supabase
     .from("action_items")
-    .select("status, deadline")
+    .select("status, deadline, pic_id")
     .eq("id", id)
     .maybeSingle()
   if (readError) return dbError(readError, "updateActionItem.read")
@@ -90,6 +100,11 @@ export async function saveActionItem(
   if (!data?.length) return NO_ACCESS
 
   revalidateActionItem(id, parsed.data.meeting_id)
+  if (fields.pic_id && fields.pic_id !== current.pic_id) {
+    await schedulePicNotice(id, user.id, "pic_changed")
+  } else if (fields.pic_id && (fields.deadline ?? null) !== (current.deadline ?? null)) {
+    await schedulePicNotice(id, user.id, "deadline_changed")
+  }
   return { ok: true, message: "Perubahan disimpan" }
 }
 

@@ -2,12 +2,15 @@
 
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { after } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { requireUser } from "@/lib/data/auth"
 import { isUuid } from "@/lib/data/search"
 import { formToObject, invalid, meetingSchema } from "@/lib/validation"
 import type { FormState } from "@/lib/types"
+import { siteOrigin } from "@/lib/site-url"
+import { notifyMeetingPublished, safely } from "@/lib/telegram/notify"
 import { NO_ACCESS, dbError } from "./shared"
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>
@@ -82,6 +85,12 @@ async function persistMeeting(
   return { id }
 }
 
+/** Kirim ringkasan ke Telegram setelah respons, hanya untuk transisi draft → published. */
+async function schedulePublishNotice(meetingId: string, actorId: string) {
+  const origin = await siteOrigin()
+  after(() => safely("publish", () => notifyMeetingPublished({ meetingId, actorId, origin })))
+}
+
 function meetingIdFrom(formData: FormData): string | null | undefined {
   const raw = String(formData.get("meeting_id") ?? "").trim()
   if (!raw) return null
@@ -101,8 +110,14 @@ export async function saveMeeting(_prev: FormState, formData: FormData): Promise
 
   const publish = formData.get("intent") === "publish"
   const supabase = await createClient()
+  let wasDraft = id === null
+  if (publish && id) {
+    const { data: current } = await supabase.from("meetings").select("status").eq("id", id).maybeSingle()
+    wasDraft = current?.status === "draft"
+  }
   const result = await persistMeeting(supabase, user.id, id, parsed.data, publish)
   if (!("id" in result)) return result
+  if (publish && wasDraft) await schedulePublishNotice(result.id, user.id)
 
   revalidatePath("/meetings")
   revalidatePath(`/meetings/${result.id}`)
@@ -136,7 +151,7 @@ export async function autosaveMeeting(formData: FormData): Promise<AutosaveResul
 
 /** Publikasikan draft dari halaman detail. */
 export async function publishMeeting(id: string): Promise<FormState> {
-  await requireUser()
+  const user = await requireUser()
   if (!isUuid(id)) return { ok: false, message: "Meeting tidak ditemukan" }
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -147,6 +162,7 @@ export async function publishMeeting(id: string): Promise<FormState> {
     .select("id")
   if (error) return dbError(error, "publishMeeting")
   if (!data?.length) return { ok: false, message: "Meeting sudah dipublikasikan atau kamu tidak punya akses" }
+  await schedulePublishNotice(id, user.id)
 
   revalidatePath("/meetings")
   revalidatePath(`/meetings/${id}`)

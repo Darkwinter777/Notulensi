@@ -2,7 +2,10 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import { PageHeader } from "@/components/page-header"
 import { requireUser } from "@/lib/data/auth"
+import { createClient } from "@/lib/supabase/server"
+import { botUsername, telegramConfigured } from "@/lib/telegram/client"
 import { PasswordForm, ProfileForm } from "./profile-forms"
+import { TelegramPanel, type TelegramSettings } from "./telegram-panel"
 
 export const metadata: Metadata = { title: "Profil" }
 
@@ -18,8 +21,25 @@ function Panel({ title, description, children }: { title: string; description: s
   )
 }
 
+async function loadTelegramSettings(userId: string): Promise<TelegramSettings> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from("profiles")
+    .select("telegram_linked, telegram_notifications_enabled, telegram_quiet_start, telegram_quiet_end")
+    .eq("id", userId)
+    .maybeSingle()
+  return {
+    configured: telegramConfigured() && botUsername() !== null,
+    linked: Boolean(data?.telegram_linked),
+    enabled: data?.telegram_notifications_enabled ?? true,
+    quietStart: data?.telegram_quiet_start ?? null,
+    quietEnd: data?.telegram_quiet_end ?? null,
+  }
+}
+
 export default async function ProfilePage() {
   const user = await requireUser()
+  const telegram = await loadTelegramSettings(user.id)
   return (
     <div className="rise-in mx-auto flex w-full max-w-4xl flex-col gap-8">
       <PageHeader
@@ -36,6 +56,9 @@ export default async function ProfilePage() {
       </Panel>
       <Panel title="Password" description="Ganti password untuk akun ini">
         <PasswordForm />
+      </Panel>
+      <Panel title="Telegram" description="Notifikasi action item dan ringkasan harian lewat bot">
+        <TelegramPanel settings={telegram} />
       </Panel>
     </div>
   )
