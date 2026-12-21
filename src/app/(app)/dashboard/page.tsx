@@ -7,6 +7,7 @@ import { StatusDot } from "@/components/marks"
 import { EmptyState, PageHeader } from "@/components/page-header"
 import { getDashboardData } from "@/lib/data/action-items"
 import { requireUser } from "@/lib/data/auth"
+import { getOnTimeRate, getPicWorkload, type OnTimeRate, type PicLoad } from "@/lib/data/metrics"
 import { diffDays, formatLongDate } from "@/lib/dates"
 import { OPEN_STATUSES, type Status } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -25,6 +26,10 @@ export default async function DashboardPage({
   const mine = rawScope === "mine"
   const user = await requireUser()
   const { today, counts, upcoming, horizonDays } = await getDashboardData(mine ? { picId: user.id } : {})
+  const [workload, onTime] = await Promise.all([
+    mine ? Promise.resolve([] as PicLoad[]) : getPicWorkload(today),
+    getOnTimeRate(today, mine ? user.id : undefined),
+  ])
   // Tautan ke daftar action item ikut membawa filter PIC saat mode "Milik saya".
   const listHref = (query: string) => `/action-items?${query}${mine ? `&pic=${user.id}` : ""}`
 
@@ -61,6 +66,16 @@ export default async function DashboardPage({
         <Stat label="On Hold" value={counts.onHold} href={listHref("status=On+Hold")} dot="On Hold" />
         <Stat label="Done" value={counts.done} href={listHref("status=Done")} dot="Done" />
         <Stat label="Total meeting" value={counts.meetings} href="/meetings" className="col-span-2 md:col-span-1" />
+      </section>
+
+      <section aria-labelledby="metrics-title" className="flex flex-col gap-3">
+        <h2 id="metrics-title" className="text-base font-semibold">
+          {mine ? "Ketepatan waktumu" : "Beban PIC dan ketepatan waktu"}
+        </h2>
+        <div className="grid gap-3 md:grid-cols-3">
+          <OnTimeCard rate={onTime} className={mine ? "md:col-span-3" : undefined} />
+          {mine ? null : <WorkloadList rows={workload} />}
+        </div>
       </section>
 
       <section aria-labelledby="strip-title" className="flex flex-col gap-3">
@@ -150,6 +165,64 @@ function Stat({
       </span>
       {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
     </Link>
+  )
+}
+
+function OnTimeCard({ rate, className }: { rate: OnTimeRate | null; className?: string }) {
+  return (
+    <div className={cn("surface flex flex-col gap-3 px-5 py-4", className)}>
+      <span className="text-[13px] font-medium text-text-secondary">On-Time Rate</span>
+      {rate && rate.rate !== null ? (
+        <>
+          <span className="text-[32px] leading-none font-semibold tracking-[-0.02em] tabular">{rate.rate}%</span>
+          <span className="text-xs text-muted-foreground tabular">
+            {rate.onTime} dari {rate.total} item Done selesai sebelum deadline, {rate.days} hari terakhir
+          </span>
+        </>
+      ) : (
+        <span className="text-[13px] text-muted-foreground">
+          {rate ? "Belum ada item Done dengan deadline dalam 90 hari terakhir" : "Belum tersedia"}
+        </span>
+      )}
+    </div>
+  )
+}
+
+const WORKLOAD_ROWS = 8
+
+function WorkloadList({ rows }: { rows: PicLoad[] }) {
+  const shown = rows.slice(0, WORKLOAD_ROWS)
+  const max = Math.max(1, ...shown.map((r) => r.open))
+  return (
+    <div className="surface flex flex-col gap-3 px-5 py-4 md:col-span-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] font-medium text-text-secondary">Beban PIC</span>
+        <span className="text-xs text-muted-foreground">terbuka · lewat deadline</span>
+      </div>
+      {shown.length ? (
+        <ul className="flex flex-col gap-2.5">
+          {shown.map((r) => (
+            <li key={r.picId ?? "none"} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+              <Link
+                href={r.picId ? `/action-items?pic=${r.picId}&status=open` : "/action-items?status=open"}
+                className="truncate text-[13px] underline-offset-4 hover:underline"
+              >
+                {r.name}
+              </Link>
+              <span className="font-mono text-xs tabular">
+                {r.open}
+                <span className={r.overdue ? "text-negative" : "text-muted-foreground"}> · {r.overdue}</span>
+              </span>
+              <span aria-hidden className="col-span-2 h-1 overflow-hidden rounded-full bg-muted">
+                <span className="block h-full rounded-full bg-ink" style={{ width: `${(r.open / max) * 100}%` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span className="text-[13px] text-muted-foreground">Tidak ada action item terbuka</span>
+      )}
+    </div>
   )
 }
 

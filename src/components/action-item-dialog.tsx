@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState, useState, type ReactElement } from "react"
+import { AttachmentUploader } from "@/components/attachments"
 import { saveActionItem } from "@/actions/action-items"
 import { Field, FormMessage, FormSelect, SubmitButton, useActionToast } from "@/components/forms"
 import {
@@ -180,6 +181,9 @@ function ActionItemForm({
         >
           <Textarea id="ai-closing-note" name="closing_note" rows={3} maxLength={2000} required />
         </Field>
+      ) : null}
+      {showClosingNote && item && status === "Done" ? (
+        <AttachmentUploader actionItemId={item.id} purpose="closing" label="Lampirkan bukti" />
       ) : null}
 
       <DialogFooter className="mt-2">

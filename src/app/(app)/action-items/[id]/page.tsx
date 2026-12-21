@@ -4,12 +4,14 @@ import { notFound } from "next/navigation"
 import { ArrowLeft, MessageSquarePlus, Pencil, Trash2, X } from "lucide-react"
 import { deleteActionItem, deleteActionItemUpdate } from "@/actions/action-items"
 import { ActionItemDialog } from "@/components/action-item-dialog"
+import { AttachmentList, AttachmentUploader } from "@/components/attachments"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { DeadlineTag, PriorityLabel, StatusLabel } from "@/components/marks"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { canDeleteActionItem, canEditActionItem, isClosed } from "@/lib/action-item-rules"
 import { requireUser } from "@/lib/data/auth"
 import { getActionItem, listActionItemUpdates } from "@/lib/data/action-items"
+import { listAttachments } from "@/lib/data/attachments"
 import { listMeetingOptions, listMeetingParticipantIds, listPeople, listProkers } from "@/lib/data/lookups"
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates"
 import type { ActionItemUpdate, CurrentUser } from "@/lib/types"
@@ -85,12 +87,13 @@ export default async function ActionItemDetailPage({ params }: Params) {
   const [user, item] = await Promise.all([requireUser(), getActionItem(id)])
   if (!item) notFound()
 
-  const [updates, people, prokers, meetings, participantIds] = await Promise.all([
+  const [updates, people, prokers, meetings, participantIds, attachments] = await Promise.all([
     listActionItemUpdates(id),
     listPeople(),
     listProkers(),
     listMeetingOptions(),
     listMeetingParticipantIds(item.meeting_id),
+    listAttachments(id),
   ])
   const today = todayISO()
   const editable = canEditActionItem(item, user)
@@ -163,6 +166,20 @@ export default async function ActionItemDetailPage({ params }: Params) {
               <p className="max-w-[68ch] text-[15px] leading-7 whitespace-pre-line">{item.closing_note}</p>
             </section>
           ) : null}
+
+          <section
+            aria-labelledby="attachments-title"
+            className="flex flex-col gap-3 rounded-xl bg-card p-5 ring-1 ring-foreground/8 sm:p-6"
+          >
+            <div className="flex items-baseline justify-between">
+              <h2 id="attachments-title" className="text-[15px] font-medium">
+                Lampiran
+              </h2>
+              <span className="font-mono text-xs text-muted-foreground tabular">{attachments.length} file</span>
+            </div>
+            <AttachmentList attachments={attachments} userId={user.id} isAdmin={user.profile.role === "admin"} />
+            {editable ? <AttachmentUploader actionItemId={id} /> : null}
+          </section>
 
           <section
             id="history"

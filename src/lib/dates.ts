@@ -12,6 +12,16 @@ export function todayISO(): string {
   }).format(new Date())
 }
 
+/** Tanggal (YYYY-MM-DD) dari sebuah timestamp, dilihat di zona waktu aplikasi. */
+export function dateInAppZone(ts: string | Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: APP_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(typeof ts === "string" ? new Date(ts) : ts)
+}
+
 function toUTC(iso: string): number {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number)
   return Date.UTC(y, m - 1, d)

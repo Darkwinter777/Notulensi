@@ -14,6 +14,7 @@ import { listMeetingActionItems } from "@/lib/data/action-items"
 import { listMeetingOptions, listPeople, listProkers } from "@/lib/data/lookups"
 import { getMeeting, participantNames } from "@/lib/data/meetings"
 import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates"
+import { DuplicateButton } from "./duplicate-button"
 import { ExportImageDialog } from "./export-image-dialog"
 import { PublishButton } from "./publish-button"
 
@@ -74,6 +75,7 @@ export default async function MeetingDetailPage({ params }: Params) {
           Meeting
         </Link>
         <div className="flex items-center gap-2">
+          <DuplicateButton meetingId={id} className="h-11 md:h-8" />
           <ExportImageDialog
             meetingId={id}
             title={meeting.title}

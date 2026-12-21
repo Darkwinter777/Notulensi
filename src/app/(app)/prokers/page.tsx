@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Pencil, Plus, Trash2 } from "lucide-react"
+import { FilePlus, Pencil, Plus, Trash2 } from "lucide-react"
 import { deleteProker } from "@/actions/prokers"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { EmptyState, PageHeader } from "@/components/page-header"
@@ -8,8 +8,12 @@ import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { requireUser } from "@/lib/data/auth"
 import { listProkersWithCounts } from "@/lib/data/lookups"
+import { listProkerRequests } from "@/lib/data/proker-requests"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { todayISO } from "@/lib/dates"
+import { CsvExportForm } from "./csv-export-form"
 import { ProkerDialog } from "./proker-dialog"
+import { ProkerRequestDialog, ProkerRequestList } from "./proker-requests"
 
 export const metadata: Metadata = { title: "Proker" }
 
@@ -22,7 +26,7 @@ async function loadProkerChatIds(): Promise<Map<string, string>> {
 }
 
 export default async function ProkersPage() {
-  const [user, prokers] = await Promise.all([requireUser(), listProkersWithCounts()])
+  const [user, prokers, requests] = await Promise.all([requireUser(), listProkersWithCounts(), listProkerRequests()])
   const isAdmin = user.profile.role === "admin"
   const chatIds = isAdmin ? await loadProkerChatIds() : new Map<string, string>()
 
@@ -30,7 +34,7 @@ export default async function ProkersPage() {
     <div className="rise-in flex flex-col gap-6">
       <PageHeader
         title="Proker"
-        description={isAdmin ? "Program kerja untuk mengelompokkan action item" : "Daftar program kerja. Hanya admin yang bisa mengubah"}
+        description={isAdmin ? "Program kerja untuk mengelompokkan action item" : "Daftar program kerja. Ajukan proker baru bila perlu"}
         actions={
           isAdmin ? (
             <ProkerDialog
@@ -41,9 +45,36 @@ export default async function ProkersPage() {
                 </Button>
               }
             />
-          ) : null
+          ) : (
+            <ProkerRequestDialog
+              trigger={
+                <Button>
+                  <FilePlus strokeWidth={1.5} />
+                  Ajukan proker baru
+                </Button>
+              }
+            />
+          )
         }
       />
+
+      {prokers.length > 0 ? <CsvExportForm prokers={prokers} month={todayISO().slice(0, 7)} /> : null}
+
+      {requests.length > 0 ? (
+        <section id="pengajuan" aria-labelledby="requests-title" className="flex flex-col gap-3 scroll-mt-20">
+          <div className="flex items-baseline justify-between">
+            <h2 id="requests-title" className="text-[15px] font-medium">
+              {isAdmin ? "Pengajuan proker" : "Pengajuan saya"}
+            </h2>
+            <span className="font-mono text-xs text-muted-foreground tabular">
+              {requests.filter((r) => r.status === "pending").length} menunggu
+            </span>
+          </div>
+          <div className="overflow-hidden surface">
+            <ProkerRequestList requests={requests} isAdmin={isAdmin} />
+          </div>
+        </section>
+      ) : null}
 
       <div className="overflow-hidden surface">
         {prokers.length === 0 ? (

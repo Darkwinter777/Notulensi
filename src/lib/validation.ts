@@ -156,3 +156,15 @@ export function invalid(error: z.ZodError): FormState {
     fieldErrors: z.flattenError(error).fieldErrors as FormState["fieldErrors"],
   }
 }
+
+export const prokerRequestSchema = z.object({
+  name: z.string().trim().min(1, { message: "Nama wajib diisi" }).max(60),
+  description: optionalText(1000),
+  reason: z.string().trim().min(1, { message: "Alasan wajib diisi" }).max(1000),
+})
+
+export const prokerDecisionSchema = z.object({
+  request_id: z.uuid(),
+  decision: z.enum(["approve", "reject"]),
+  decision_note: optionalText(500),
+})

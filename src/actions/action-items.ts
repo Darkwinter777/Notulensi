@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { after } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { ATTACHMENT_BUCKET } from "@/lib/attachments"
 import { requireUser } from "@/lib/data/auth"
 import { isUuid } from "@/lib/data/search"
 import { actionItemSchema, formToObject, invalid, updateNoteSchema } from "@/lib/validation"
@@ -113,6 +115,7 @@ export async function deleteActionItem(id: string, redirectTo?: string): Promise
   if (!isUuid(id)) return { ok: false, message: "Action item tidak ditemukan" }
 
   const supabase = await createClient()
+  const { data: files } = await supabase.from("attachments").select("storage_path").eq("action_item_id", id)
   const { data, error } = await supabase
     .from("action_items")
     .delete()
@@ -120,6 +123,18 @@ export async function deleteActionItem(id: string, redirectTo?: string): Promise
     .select("id, meeting_id")
   if (error) return dbError(error, "deleteActionItem")
   if (!data?.length) return NO_ACCESS
+
+  const paths = (files ?? []).map((f) => f.storage_path as string)
+  if (paths.length) {
+    // Baris lampiran ikut terhapus (cascade); file di Storage dibersihkan terpisah.
+    const storage = (createAdminClient() ?? supabase).storage.from(ATTACHMENT_BUCKET)
+    after(() =>
+      safely("deleteActionItem:storage", async () => {
+        const { error: removeError } = await storage.remove(paths)
+        if (removeError) throw removeError
+      }),
+    )
+  }
 
   revalidateActionItem(undefined, data[0].meeting_id as string | null)
   if (redirectTo?.startsWith("/")) redirect(redirectTo)

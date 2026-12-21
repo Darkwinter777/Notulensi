@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react"
 import { addActionItemUpdate } from "@/actions/action-items"
+import { AttachmentUploader } from "@/components/attachments"
 import { FormMessage, FormSelect, SubmitButton, useActionToast } from "@/components/forms"
 import { Textarea } from "@/components/ui/textarea"
 import { needsClosingNote } from "@/lib/action-item-rules"
@@ -36,6 +37,9 @@ export function UpdateForm({ actionItemId, status }: { actionItemId: string; sta
       />
       {closing ? (
         <p className="text-[13px] text-text-secondary">Isi update ini disimpan sebagai catatan penutup</p>
+      ) : null}
+      {closing && nextStatus === "Done" ? (
+        <AttachmentUploader actionItemId={actionItemId} purpose="closing" label="Lampirkan bukti" />
       ) : null}
       {state.fieldErrors?.content ? (
         <p className="text-[13px] text-negative">{state.fieldErrors.content[0]}</p>

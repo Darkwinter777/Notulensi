@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import { signOut } from "@/actions/auth"
 import { Brand } from "@/components/brand"
+import { SearchTrigger } from "@/components/command-palette"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -157,7 +158,8 @@ export function Sidebar({ user }: { user: NavUser }) {
       <div className="flex h-9 items-center px-2.5">
         <Brand />
       </div>
-      <div className="mt-6 flex-1 overflow-y-auto">
+      <SearchTrigger className="mt-5" />
+      <div className="mt-4 flex-1 overflow-y-auto">
         <NavLinks user={user} />
       </div>
       <div className="border-t pt-3">
@@ -172,8 +174,10 @@ export function MobileHeader({ user }: { user: NavUser }) {
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/95 px-4 backdrop-blur lg:hidden">
       <Brand />
+      <div className="flex items-center gap-1">
+      <SearchTrigger variant="icon" />
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Buka menu" />}>
+        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Buka menu" className="size-11" />}>
           <Menu strokeWidth={1.5} />
         </SheetTrigger>
         <SheetContent side="left" className="flex w-[280px] flex-col gap-0 bg-sidebar px-3 py-4">
@@ -187,6 +191,7 @@ export function MobileHeader({ user }: { user: NavUser }) {
           <UserMenu user={user} />
         </SheetContent>
       </Sheet>
+      </div>
     </header>
   )
 }

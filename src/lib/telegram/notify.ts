@@ -158,3 +158,41 @@ export async function safely(label: string, task: () => Promise<void>): Promise<
     console.error(`[telegram.${label}]`, err instanceof Error ? err.message : err)
   }
 }
+
+/** DM ke semua admin aktif yang terhubung saat anggota mengajukan proker baru. */
+export async function notifyProkerRequest(input: { requestId: string; origin: string }): Promise<void> {
+  const admin = clients()
+  if (!admin) return
+
+  const { data: request } = await admin
+    .from("proker_requests")
+    .select("id, name, reason, status, requester:profiles!proker_requests_requested_by_fkey(full_name)")
+    .eq("id", input.requestId)
+    .maybeSingle()
+  const row = request as unknown as { id: string; name: string; reason: string; status: string; requester: { full_name: string } | null } | null
+  if (!row || row.status !== "pending") return
+
+  const { data: admins } = await admin
+    .from("profiles")
+    .select(RECIPIENT_COLUMNS)
+    .eq("role", "admin")
+    .eq("status", "active")
+    .not("telegram_chat_id", "is", null)
+
+  const text = [
+    "<b>Pengajuan proker baru</b>",
+    escapeHtml(row.name),
+    "",
+    `Alasan: ${escapeHtml(row.reason)}`,
+    ...(row.requester ? [`Oleh: ${escapeHtml(row.requester.full_name)}`] : []),
+  ].join("\n")
+  const keyboard: InlineKeyboard = [[{ text: "Tinjau di Aplikasi", url: `${input.origin}/prokers#pengajuan` }]]
+
+  const jobs = ((admins ?? []) as TelegramRecipient[]).map((a) => {
+    const target = { key: `proker_request:${row.id}:${a.id}`, kind: "proker_request" as const, userId: a.id, chatId: a.telegram_chat_id! }
+    return a.telegram_notifications_enabled
+      ? deliver(admin, target, () => sendMessage(target.chatId, text, { keyboard, silent: isQuietNow(a.telegram_quiet_start, a.telegram_quiet_end) }))
+      : logSkipped(admin, target, "notifikasi dimatikan user")
+  })
+  await Promise.allSettled(jobs)
+}

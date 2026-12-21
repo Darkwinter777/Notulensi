@@ -10,6 +10,7 @@ import { isUuid } from "@/lib/data/search"
 import { formToObject, invalid, meetingSchema } from "@/lib/validation"
 import type { FormState } from "@/lib/types"
 import { siteOrigin } from "@/lib/site-url"
+import { todayISO } from "@/lib/dates"
 import { notifyMeetingPublished, safely } from "@/lib/telegram/notify"
 import { NO_ACCESS, dbError } from "./shared"
 
@@ -184,4 +185,52 @@ export async function deleteMeeting(id: string): Promise<FormState> {
   revalidatePath("/dashboard")
   revalidatePath("/action-items")
   redirect("/meetings")
+}
+
+const COPY_PREFIX = "Salinan: "
+const TITLE_MAX = 200
+
+/**
+ * Duplikat meeting jadi draft baru bertanggal hari ini. Judul, agenda dan peserta disalin;
+ * pembahasan dan keputusan dikosongkan karena milik meeting asal. Action item tidak ikut.
+ */
+export async function duplicateMeeting(id: string): Promise<FormState> {
+  const user = await requireUser()
+  if (!isUuid(id)) return { ok: false, message: "Meeting tidak ditemukan" }
+
+  const supabase = await createClient()
+  const [{ data: source, error: readError }, { data: members }] = await Promise.all([
+    supabase.from("meetings").select("title, agenda, external_participants").eq("id", id).maybeSingle(),
+    supabase.from("meeting_participants").select("user_id").eq("meeting_id", id),
+  ])
+  if (readError) return dbError(readError, "duplicateMeeting.read")
+  if (!source) return { ok: false, message: "Meeting tidak ditemukan" }
+
+  const external = (source.external_participants as string[] | null) ?? []
+  const { data: created, error } = await supabase
+    .from("meetings")
+    .insert({
+      title: `${COPY_PREFIX}${source.title as string}`.slice(0, TITLE_MAX),
+      meeting_date: todayISO(),
+      agenda: source.agenda,
+      discussion: null,
+      decisions: null,
+      external_participants: external,
+      participants: external,
+      created_by: user.id,
+      status: "draft",
+    })
+    .select("id")
+    .single()
+  if (error) return dbError(error, "duplicateMeeting")
+
+  const newId = created.id as string
+  const userIds = (members ?? []).map((m) => m.user_id as string)
+  if (userIds.length) {
+    const syncError = await syncParticipants(supabase, newId, userIds)
+    if (syncError) return dbError(syncError, "duplicateMeeting.participants")
+  }
+
+  revalidatePath("/meetings")
+  redirect(`/meetings/${newId}/edit`)
 }
