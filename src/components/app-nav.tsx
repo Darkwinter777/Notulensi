@@ -60,14 +60,21 @@ function NavLinks({ user, onNavigate }: { user: NavUser; onNavigate?: () => void
         className={cn(
           "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150",
           active
-            ? "bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-foreground/6"
-            : "text-text-secondary hover:bg-foreground/4 hover:text-foreground",
+            ? "bg-ink-soft font-medium text-accent-foreground"
+            : "text-text-secondary hover:bg-muted hover:text-foreground",
         )}
       >
         <Icon className={cn("size-4", active ? "text-ink" : "text-muted-foreground")} strokeWidth={1.5} />
         <span className="flex-1">{item.label}</span>
         {item.href === "/action-items" && user.openCount > 0 ? (
-          <span className="font-mono text-xs text-muted-foreground tabular">{user.openCount}</span>
+          <span
+            className={cn(
+              "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular",
+              active ? "bg-ink-strong text-white" : "bg-muted text-text-secondary",
+            )}
+          >
+            {user.openCount}
+          </span>
         ) : null}
       </Link>
     )
@@ -76,7 +83,7 @@ function NavLinks({ user, onNavigate }: { user: NavUser; onNavigate?: () => void
   return (
     <nav aria-label="Navigasi utama" className="flex flex-col">
       <div className="flex flex-col gap-1">{WORK.map(renderItem)}</div>
-      <p className="mt-6 mb-2 px-2.5 text-xs text-muted-foreground">Pengaturan</p>
+      <p className="mt-6 mb-2 px-2.5 text-xs font-medium text-muted-foreground">Pengaturan</p>
       <div className="flex flex-col gap-1">
         {SETUP.filter((i) => !i.adminOnly || user.role === "admin").map(renderItem)}
       </div>
@@ -100,11 +107,11 @@ function UserMenu({ user }: { user: NavUser }) {
         render={
           <button
             type="button"
-            className="flex h-12 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-150 hover:bg-foreground/4"
+            className="flex h-12 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-150 hover:bg-muted"
           />
         }
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-xs font-medium ring-1 ring-foreground/8">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink-soft text-xs font-semibold text-accent-foreground">
           {initials(user.fullName) || "?"}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
@@ -133,14 +140,16 @@ function UserMenu({ user }: { user: NavUser }) {
 
 export function Sidebar({ user }: { user: NavUser }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r bg-sidebar px-3 py-4 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-[256px] shrink-0 flex-col border-r bg-sidebar px-3 py-4 lg:flex">
       <div className="flex h-9 items-center px-2.5">
         <Brand />
       </div>
       <div className="mt-6 flex-1 overflow-y-auto">
         <NavLinks user={user} />
       </div>
-      <UserMenu user={user} />
+      <div className="border-t pt-3">
+        <UserMenu user={user} />
+      </div>
     </aside>
   )
 }

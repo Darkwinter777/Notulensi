@@ -15,7 +15,7 @@ export default function RegisterPage() {
     return (
       <div className="flex flex-col gap-4">
         <MailCheck className="size-6 text-ink" strokeWidth={1.5} />
-        <h1 className="text-[28px] leading-tight font-medium">Cek email kamu</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em]">Cek email kamu</h1>
         <p className="text-sm text-text-secondary">{state.message}</p>
         <Link href="/login" className="text-sm font-medium underline-offset-4 hover:underline">
           Kembali ke halaman masuk
@@ -27,7 +27,7 @@ export default function RegisterPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-medium">Buat akun</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em]">Buat akun</h1>
         <p className="text-sm text-text-secondary">
           Akun baru terdaftar sebagai member. Admin bisa mengubah role setelahnya.
         </p>

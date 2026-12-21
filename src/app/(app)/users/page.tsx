@@ -37,7 +37,7 @@ export default async function UsersPage() {
         }
       />
 
-      <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8">
+      <div className="overflow-hidden surface">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">

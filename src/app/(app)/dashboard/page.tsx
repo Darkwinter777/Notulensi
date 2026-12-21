@@ -41,7 +41,7 @@ export default async function DashboardPage({
         }
       />
 
-      <section aria-label="Ringkasan" className="grid grid-cols-2 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8 md:grid-cols-5">
+      <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Stat
           label="Lewat deadline"
           value={counts.overdue}
@@ -58,24 +58,24 @@ export default async function DashboardPage({
 
       <section aria-labelledby="strip-title" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
-          <h2 id="strip-title" className="text-[15px] font-medium">
+          <h2 id="strip-title" className="text-base font-semibold">
             Dua minggu ke depan
           </h2>
           <span className="text-[13px] text-muted-foreground">Action item terbuka menurut deadline</span>
         </div>
-        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8">
+        <div className="overflow-hidden surface">
           <DeadlineStrip items={upcoming} today={today} days={horizonDays} />
         </div>
       </section>
 
       <section aria-labelledby="attention-title" className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 id="attention-title" className="text-[15px] font-medium">
+          <h2 id="attention-title" className="text-base font-semibold">
             Overdue dan jatuh tempo 7 hari
           </h2>
           <StatusChips active={statusFilter} />
         </div>
-        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8">
+        <div className="overflow-hidden surface">
           {attention.length ? (
             <>
               <ActionItemTable items={attention.slice(0, 20)} today={today} hide={["priority"]} />
@@ -118,19 +118,21 @@ function Stat({
   note?: string
   className?: string
 }) {
+  const alert = tone === "negative"
   return (
     <Link
       href={href}
       className={cn(
-        "flex flex-col gap-3 border-b border-r px-5 py-4 transition-colors duration-150 last:border-r-0 hover:bg-foreground/[0.02] md:border-b-0",
+        "surface flex flex-col gap-3 px-5 py-4 transition-[box-shadow,transform] duration-200 ease-out-soft hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_var(--border),var(--shadow-lift)] motion-reduce:hover:translate-y-0",
+        alert && "bg-negative/[0.04] shadow-[0_0_0_1px_rgb(185_28_28/0.16),var(--shadow-card)]",
         className,
       )}
     >
-      <span className="flex items-center gap-2 text-[13px] text-text-secondary">
+      <span className={cn("flex items-center gap-2 text-[13px] font-medium", alert ? "text-negative" : "text-text-secondary")}>
         {dot ? <StatusDot status={dot} /> : null}
         {label}
       </span>
-      <span className={cn("text-[32px] leading-none font-medium tabular", tone === "negative" && "text-negative")}>
+      <span className={cn("text-[32px] leading-none font-semibold tracking-[-0.02em] tabular", alert && "text-negative")}>
         {value}
       </span>
       {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
@@ -144,7 +146,7 @@ function StatusChips({ active }: { active?: Status }) {
     ...OPEN_STATUSES.map((s) => ({ label: s, value: s })),
   ]
   return (
-    <div role="group" aria-label="Filter status" className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
+    <div role="group" aria-label="Filter status" className="flex flex-wrap items-center gap-1 rounded-full bg-muted p-1">
       {chips.map((chip) => {
         const selected = chip.value === active
         return (
@@ -154,9 +156,9 @@ function StatusChips({ active }: { active?: Status }) {
             scroll={false}
             aria-pressed={selected}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition-colors duration-150",
+              "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors duration-150",
               selected
-                ? "bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                ? "bg-card font-medium text-foreground shadow-[var(--shadow-card)]"
                 : "text-text-secondary hover:text-foreground",
             )}
           >

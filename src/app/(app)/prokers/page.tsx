@@ -36,7 +36,7 @@ export default async function ProkersPage() {
         }
       />
 
-      <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8">
+      <div className="overflow-hidden surface">
         {prokers.length === 0 ? (
           <EmptyState
             title="Belum ada proker"

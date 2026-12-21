@@ -4,26 +4,34 @@ import { PRIORITY_LABEL, type Priority, type Status } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const STATUS_DOT: Record<Status, string> = {
-  "Not Started": "bg-transparent ring-1 ring-inset ring-neutral-400",
-  "In Progress": "bg-ink",
+  "Not Started": "bg-transparent ring-1 ring-inset ring-stone-400",
+  "In Progress": "bg-ink-strong",
   "On Hold": "bg-warning",
   Done: "bg-positive",
-  Cancelled: "bg-neutral-300",
+  Cancelled: "bg-stone-300",
 }
 
 export function StatusDot({ status, className }: { status: Status; className?: string }) {
   return <span aria-hidden className={cn("inline-block size-2 shrink-0 rounded-full", STATUS_DOT[status], className)} />
 }
 
+const STATUS_PILL: Record<Status, string> = {
+  "Not Started": "bg-muted text-text-secondary",
+  "In Progress": "bg-ink-soft text-accent-foreground",
+  "On Hold": "bg-warning/10 text-warning",
+  Done: "bg-positive-soft/45 text-positive",
+  Cancelled: "bg-muted text-muted-foreground line-through decoration-stone-300",
+}
+
 export function StatusLabel({ status }: { status: Status }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 text-sm whitespace-nowrap",
-        status === "Cancelled" ? "text-muted-foreground line-through decoration-neutral-300" : "text-foreground",
+        "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap",
+        STATUS_PILL[status],
       )}
     >
-      <StatusDot status={status} />
+      <StatusDot status={status} className="size-1.5" />
       {status}
     </span>
   )
@@ -43,7 +51,7 @@ export function PriorityLabel({ priority }: { priority: Priority }) {
             className={cn(
               "w-[3px] rounded-[1px]",
               n === 1 ? "h-1" : n === 2 ? "h-2" : "h-3",
-              n <= level ? (priority === "High" ? "bg-foreground" : "bg-neutral-500") : "bg-neutral-200",
+              n <= level ? (priority === "High" ? "bg-warning" : "bg-stone-500") : "bg-stone-200",
             )}
           />
         ))}
@@ -87,7 +95,7 @@ export function DeadlineTag({
     <span
       title={days < 0 ? `Lewat ${-days} hari` : days === 0 ? "Hari ini" : `${days} hari lagi`}
       className={cn(
-        "inline-flex h-5 min-w-10 items-center justify-center rounded-[5px] px-1.5 font-mono text-xs tabular",
+        "inline-flex h-6 min-w-11 items-center justify-center rounded-full px-2 font-mono text-xs font-medium tabular",
         tone,
         className,
       )}

@@ -66,7 +66,7 @@ export function DeadlineStrip({
                 </>
               }
               items={byDate.get(date) ?? []}
-              className={cn(weekend && "bg-foreground/[0.02]", isToday && "shadow-[inset_0_2px_0_var(--ink)]")}
+              className={cn(weekend && "bg-foreground/[0.02]", isToday && "bg-ink-soft/60 shadow-[inset_0_3px_0_var(--ink)]")}
               today={today}
             />
           )
@@ -100,7 +100,7 @@ function Column({
             <Link
               href={`/action-items/${item.id}`}
               title={`${item.title}${item.pic ? ` · ${item.pic.full_name}` : ""}`}
-              className="flex flex-col gap-1 rounded-md bg-card px-2 py-1.5 ring-1 ring-foreground/6 transition-colors duration-150 hover:ring-foreground/16"
+              className="flex flex-col gap-1 rounded-lg bg-card px-2 py-1.5 shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(28_25_23/0.04)] transition-shadow duration-150 hover:shadow-[0_0_0_1px_var(--ink-line),var(--shadow-card)]"
             >
               <span className="line-clamp-2 text-xs leading-4">{item.title}</span>
               <span className="flex items-center gap-1.5 text-[11px] leading-3 text-muted-foreground">

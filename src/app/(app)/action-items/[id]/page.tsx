@@ -41,7 +41,7 @@ function HistoryEntry({ update, user }: { update: ActionItemUpdate; user: Curren
         <span
           className={cn(
             "mt-1.5 size-2 rounded-full",
-            isChange ? "bg-transparent ring-1 ring-neutral-400 ring-inset" : "bg-foreground",
+            isChange ? "bg-transparent ring-1 ring-stone-400 ring-inset" : "bg-foreground",
           )}
         />
       </span>
@@ -138,7 +138,7 @@ export default async function ActionItemDetailPage({ params }: Params) {
       <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <h1 className="text-[28px] leading-tight font-medium tracking-[-0.01em] text-balance">{item.title}</h1>
+            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em] text-balance">{item.title}</h1>
             {item.meeting ? (
               <p className="text-sm text-text-secondary">
                 Dari{" "}

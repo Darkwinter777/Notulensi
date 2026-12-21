@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </main>
         <p className="text-[13px] text-muted-foreground">Akses terbatas untuk anggota tim</p>
       </div>
-      <aside aria-hidden className="relative hidden overflow-hidden border-l bg-muted lg:block">
+      <aside aria-hidden className="relative hidden overflow-hidden border-l bg-accent lg:block">
         <MinutesSheet />
       </aside>
     </div>
@@ -31,10 +31,10 @@ function MinutesSheet() {
   return (
     <div className="absolute inset-0 flex items-center justify-center p-12">
       <div
-        className="w-full max-w-[520px] -rotate-[1.5deg] rounded-2xl bg-card px-10 pt-10 pb-12 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.12),0_2px_4px_rgba(0,0,0,0.04)] ring-1 ring-foreground/6"
+        className="w-full max-w-[520px] -rotate-[1.5deg] rounded-2xl bg-card px-10 pt-10 pb-12 shadow-[0_32px_64px_-16px_rgb(19_78_74/0.22),0_2px_4px_rgb(28_25_23/0.04)] ring-1 ring-foreground/6"
         style={{
           backgroundImage:
-            "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgb(36 71 196 / 0.09) 31px, rgb(36 71 196 / 0.09) 32px)",
+            "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--ink-line) 31px, var(--ink-line) 32px)",
           backgroundPosition: "0 88px",
         }}
       >
@@ -42,10 +42,10 @@ function MinutesSheet() {
         <p className="mt-2 font-serif text-[30px] leading-tight">Rapat koordinasi mingguan</p>
         <div className="mt-8 flex flex-col">
           <p className="h-8 text-[13px] leading-8 text-muted-foreground">Keputusan</p>
-          <p className="h-8 font-serif text-[17px] leading-8 text-ink">
-            Laporan progres dikumpulkan setiap Jumat sebelum 15.00
+          <p className="h-8 truncate font-serif text-[17px] leading-8 text-ink">
+            Laporan progres dikumpulkan tiap Jumat
           </p>
-          <p className="h-8 font-serif text-[17px] leading-8 text-ink">Proker SDM masuk evaluasi bulanan</p>
+          <p className="h-8 truncate font-serif text-[17px] leading-8 text-ink">Proker SDM masuk evaluasi bulanan</p>
           <p className="mt-8 h-8 text-[13px] leading-8 text-muted-foreground">Action item</p>
           {rows.map((r) => (
             <div key={r.task} className="flex h-8 items-center gap-4 text-[15px]">

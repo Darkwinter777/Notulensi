@@ -56,7 +56,7 @@ export default async function ActionItemsPage({
         }
       />
 
-      <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8">
+      <div className="overflow-hidden surface">
         <Suspense fallback={<div className="h-[61px] border-b" />}>
           <FilterBar people={people} prokers={prokers} />
         </Suspense>

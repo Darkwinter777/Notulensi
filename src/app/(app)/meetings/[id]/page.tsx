@@ -134,7 +134,7 @@ export default async function MeetingDetailPage({ params }: Params) {
             }
           />
         </div>
-        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8">
+        <div className="overflow-hidden surface">
           {items.length ? (
             <ActionItemTable items={items} today={today} hide={["meeting"]} />
           ) : (

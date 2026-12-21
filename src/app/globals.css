@@ -2,16 +2,24 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Aplikasi hanya mode terang: dark: aktif lewat class .dark, bukan setelan OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-jakarta);
   --font-serif: var(--font-newsreader);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
+  --color-ink-line: var(--ink-line);
+  --color-ink-strong: var(--ink-strong);
+  --color-primary-hover: var(--primary-hover);
+  --color-positive-soft: var(--positive-soft);
+  --color-text-tertiary: var(--text-tertiary);
   --color-text-secondary: var(--text-secondary);
   --color-positive: var(--positive);
   --color-warning: var(--warning);
@@ -56,51 +64,61 @@
 }
 
 /*
- * Graphite neutrals, one blue-ink accent (pulpen biru di atas notulen).
- * Ramp: bg #fafafa, card #fff, raised #f4f4f5, teks #171717 / #525252 / #737373.
+ * Sakura: krem lembut, kartu pink pucat, satu aksen deep sakura.
+ * Primary #F8B4C4 memakai teks gelap (#4A3F41, kontras 5.9:1); teks putih tidak terbaca di atasnya.
+ * Deep sakura #E91E63 untuk titik, ring fokus, isi badge; versi lebih tua #C2185B untuk teks (5.9:1).
+ * Soft Mauve #8D7B7E hanya 3.8:1 di atas krem, jadi teks kecil memakai turunan yang lebih tua.
  */
 :root {
-  --background: #fafafa;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717;
-  --primary-foreground: #fafafa;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #171717;
-  --muted: #f4f4f5;
-  --muted-foreground: #6b6b6b;
-  --accent: #f4f4f5;
-  --accent-foreground: #171717;
-  --destructive: #dc2626;
-  --border: rgb(23 23 23 / 0.08);
-  --input: rgb(23 23 23 / 0.14);
-  --ring: #2447c4;
-  --radius: 0.625rem;
+  --background: #fff8f9;
+  --foreground: #4a3f41;
+  --card: #fff0f3;
+  --card-foreground: #4a3f41;
+  --popover: #fff8f9;
+  --popover-foreground: #4a3f41;
+  --primary: #f8b4c4;
+  --primary-foreground: #4a3f41;
+  --primary-hover: #f39db2;
+  --secondary: #fce4ec;
+  --secondary-foreground: #4a3f41;
+  --muted: #fce4ec;
+  --muted-foreground: #7d6b6e;
+  --accent: #fce4ec;
+  --accent-foreground: #9c1b4b;
+  --destructive: #b91c1c;
+  --border: #f0e6e8;
+  --input: #e8d6da;
+  --ring: #e91e63;
+  --radius: 0.75rem;
 
-  /* Tinta biru: seleksi, In Progress, angka kunci. Kontras teks putih 7.4:1 */
-  --ink: #2447c4;
-  --ink-soft: rgb(36 71 196 / 0.08);
-  --text-secondary: #525252;
-  --positive: #16a34a;
-  --warning: #b45309;
-  --negative: #dc2626;
+  /* Aksen deep sakura: seleksi, In Progress, angka kunci, item nav aktif. */
+  --ink: #c2185b;
+  --ink-strong: #e91e63;
+  --ink-soft: rgb(233 30 99 / 0.08);
+  --ink-line: rgb(233 30 99 / 0.14);
+  --text-secondary: #6f5f62;
+  --text-tertiary: #8d7b7e;
+  --positive: #2e7d4f;
+  --positive-soft: #a8d5ba;
+  --warning: #c2410c;
+  --negative: #b91c1c;
 
-  --chart-1: #2447c4;
-  --chart-2: #a3a3a3;
-  --chart-3: #b45309;
-  --chart-4: #16a34a;
-  --chart-5: #d4d4d4;
-  --sidebar: #f4f4f5;
-  --sidebar-foreground: #171717;
-  --sidebar-primary: #171717;
-  --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: #ffffff;
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: rgb(23 23 23 / 0.08);
-  --sidebar-ring: #2447c4;
+  --shadow-card: 0 1px 2px rgb(74 63 65 / 0.04), 0 2px 6px -2px rgb(233 30 99 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(74 63 65 / 0.04), 0 12px 24px -8px rgb(233 30 99 / 0.16);
+
+  --chart-1: #e91e63;
+  --chart-2: #f8b4c4;
+  --chart-3: #c2410c;
+  --chart-4: #a8d5ba;
+  --chart-5: #f0e6e8;
+  --sidebar: #fff0f3;
+  --sidebar-foreground: #4a3f41;
+  --sidebar-primary: #f8b4c4;
+  --sidebar-primary-foreground: #4a3f41;
+  --sidebar-accent: #fce4ec;
+  --sidebar-accent-foreground: #9c1b4b;
+  --sidebar-border: #f0e6e8;
+  --sidebar-ring: #e91e63;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -124,6 +142,13 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Permukaan kartu: putih, hairline, bayangan lembut. */
+@utility surface {
+  background-color: var(--card);
+  border-radius: calc(var(--radius) * 1.2);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-card);
 }
 
 /* Satu entrance saat halaman dimuat: fade dan naik 8px. */

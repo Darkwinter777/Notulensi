@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono, Newsreader } from "next/font/google"
+import { Geist_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import "./globals.css"
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
+const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], weight: ["400", "500", "600"] })
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
 const newsreader = Newsreader({
   variable: "--font-newsreader",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable}`}>
+    <html lang="id" className={`${jakarta.variable} ${geistMono.variable} ${newsreader.variable}`}>
       <body className="antialiased">
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster position="bottom-right" />

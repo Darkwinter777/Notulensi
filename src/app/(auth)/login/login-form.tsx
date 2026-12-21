@@ -13,7 +13,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-medium">Masuk</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em]">Masuk</h1>
         <p className="text-sm text-text-secondary">Notulensi dan action item tim kamu ada di sini</p>
       </div>
 

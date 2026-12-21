@@ -7,7 +7,7 @@ export default function Loading() {
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-80" />
       </div>
-      <div className="rounded-xl bg-card ring-1 ring-foreground/8">
+      <div className="surface">
         <div className="border-b px-4 py-3">
           <Skeleton className="h-9 w-full max-w-md" />
         </div>
