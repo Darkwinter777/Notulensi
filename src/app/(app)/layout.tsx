@@ -1,18 +1,20 @@
 import { MobileHeader, Sidebar, type NavUser } from "@/components/app-nav"
-import { requireUser } from "@/lib/data/auth"
+import { getSessionClaims, requireUser } from "@/lib/data/auth"
 import { createClient } from "@/lib/supabase/server"
 import { OPEN_STATUSES } from "@/lib/types"
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser()
-
-  // Jumlah action item terbuka milik user, tampil di samping menu.
+  // Profil dan jumlah action item terbuka diambil bersamaan, bukan berurutan.
+  const session = await getSessionClaims()
   const supabase = await createClient()
-  const { count } = await supabase
-    .from("action_items")
-    .select("id", { count: "exact", head: true })
-    .eq("pic_id", user.id)
-    .in("status", [...OPEN_STATUSES])
+  const [user, { count }] = await Promise.all([
+    requireUser(),
+    supabase
+      .from("action_items")
+      .select("id", { count: "exact", head: true })
+      .eq("pic_id", session?.userId ?? "")
+      .in("status", [...OPEN_STATUSES]),
+  ])
 
   const navUser: NavUser = {
     fullName: user.profile.full_name || user.email,

@@ -13,9 +13,8 @@ import { ProkerDialog } from "./proker-dialog"
 export const metadata: Metadata = { title: "Proker" }
 
 export default async function ProkersPage() {
-  const user = await requireUser()
+  const [user, prokers] = await Promise.all([requireUser(), listProkersWithCounts()])
   const isAdmin = user.profile.role === "admin"
-  const prokers = await listProkersWithCounts()
 
   return (
     <div className="rise-in flex flex-col gap-6">

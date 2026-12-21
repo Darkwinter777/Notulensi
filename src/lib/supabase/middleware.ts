@@ -28,10 +28,11 @@ export async function updateSession(request: NextRequest) {
     },
   })
 
-  // Jangan taruh kode apa pun di antara createServerClient dan getUser.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Jangan taruh kode apa pun di antara createServerClient dan getClaims.
+  // getClaims menyegarkan token yang kedaluwarsa dan memverifikasi JWT; dengan signing key
+  // asimetris ini tanpa panggilan ke server Auth di setiap klik.
+  const { data } = await supabase.auth.getClaims()
+  const user = data?.claims.sub ? data.claims : null
 
   const { pathname } = request.nextUrl
 
