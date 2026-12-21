@@ -25,3 +25,13 @@ export function canDeleteActionItem(item: Pick<ActionItem, "created_by">, user: 
 export function canEditMeeting(meeting: Pick<Meeting, "created_by">, user: CurrentUser) {
   return user.profile.role === "admin" || meeting.created_by === user.id
 }
+
+/** Catatan penutup wajib saat item berpindah dari terbuka (atau baru) ke Done/Cancelled. */
+export function needsClosingNote(prevStatus: Status | null, nextStatus: Status): boolean {
+  return isClosed(nextStatus) && (prevStatus === null || !isClosed(prevStatus))
+}
+
+/** Alasan wajib bila deadline yang sudah ada digeser atau dihapus. Sama dengan aturan trigger. */
+export function needsDeadlineReason(prevDeadline: string | null, nextDeadline: string | null): boolean {
+  return prevDeadline !== null && prevDeadline !== nextDeadline
+}

@@ -7,13 +7,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Profil dan jumlah action item terbuka diambil bersamaan, bukan berurutan.
   const session = await getSessionClaims()
   const supabase = await createClient()
-  const [user, { count }] = await Promise.all([
+  const [user, { count }, { count: pendingCount }] = await Promise.all([
     requireUser(),
     supabase
       .from("action_items")
       .select("id", { count: "exact", head: true })
       .eq("pic_id", session?.userId ?? "")
       .in("status", [...OPEN_STATUSES]),
+    // Hanya ditampilkan untuk admin, tapi diambil bersamaan supaya tidak menambah waktu tunggu.
+    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ])
 
   const navUser: NavUser = {
@@ -21,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     email: user.email,
     role: user.profile.role,
     openCount: count ?? 0,
+    pendingCount: user.profile.role === "admin" ? (pendingCount ?? 0) : 0,
   }
 
   return (

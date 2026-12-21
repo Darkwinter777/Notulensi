@@ -12,7 +12,7 @@ import { canEditMeeting, isClosed } from "@/lib/action-item-rules"
 import { requireUser } from "@/lib/data/auth"
 import { listMeetingActionItems } from "@/lib/data/action-items"
 import { listMeetingOptions, listPeople, listProkers } from "@/lib/data/lookups"
-import { getMeeting } from "@/lib/data/meetings"
+import { getMeeting, participantNames } from "@/lib/data/meetings"
 import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates"
 
 type Params = { params: Promise<{ id: string }> }
@@ -49,6 +49,8 @@ export default async function MeetingDetailPage({ params }: Params) {
   const today = todayISO()
   const editable = canEditMeeting(meeting, user)
   const openCount = items.filter((i) => !isClosed(i.status)).length
+  const names = participantNames(meeting)
+  const participantIds = meeting.members.flatMap((m) => (m.user ? [m.user.id] : []))
   // Meeting ini mungkin lebih lama dari 100 opsi terbaru, pastikan tetap ada di pilihan.
   const meetingOptions = meetings.some((m) => m.id === id)
     ? meetings
@@ -94,11 +96,15 @@ export default async function MeetingDetailPage({ params }: Params) {
           </h1>
           <dl className="flex flex-col gap-2 text-sm sm:flex-row sm:gap-8">
             <div className="flex gap-2">
-              <dt className="text-muted-foreground">Peserta</dt>
-              <dd className="text-text-secondary">
-                {meeting.participants.length ? meeting.participants.join(", ") : "-"}
-              </dd>
+              <dt className="shrink-0 text-muted-foreground">Peserta</dt>
+              <dd className="text-text-secondary">{names.internal.length ? names.internal.join(", ") : "-"}</dd>
             </div>
+            {names.external.length ? (
+              <div className="flex gap-2">
+                <dt className="shrink-0 text-muted-foreground">Tamu</dt>
+                <dd className="text-text-secondary">{names.external.join(", ")}</dd>
+              </div>
+            ) : null}
             <div className="flex shrink-0 gap-2">
               <dt className="text-muted-foreground">Notulis</dt>
               <dd className="text-text-secondary">{meeting.creator?.full_name ?? "-"}</dd>
@@ -126,6 +132,7 @@ export default async function MeetingDetailPage({ params }: Params) {
             prokers={prokers}
             meetings={meetingOptions}
             defaultMeetingId={id}
+            priorityPeopleIds={participantIds}
             trigger={
               <Button size="sm">
                 <Plus strokeWidth={1.5} />

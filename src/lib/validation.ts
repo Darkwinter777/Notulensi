@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { PRIORITIES, ROLES, STATUSES, type FormState } from "@/lib/types"
+import { PRIORITIES, PROFILE_STATUSES, ROLES, STATUSES, type FormState } from "@/lib/types"
 
 const optionalText = (max: number) =>
   z
@@ -45,22 +45,31 @@ export const passwordSchema = z
     path: ["confirm"],
   })
 
+const nameList = z
+  .string()
+  .max(2000)
+  .transform((v) =>
+    Array.from(
+      new Set(
+        v
+          .split(/[\n,;]/)
+          .map((p) => p.trim())
+          .filter(Boolean),
+      ),
+    ),
+  )
+
+const uuidList = z
+  .string()
+  .max(20000)
+  .transform((v) => Array.from(new Set(v.split(",").map((p) => p.trim()).filter(Boolean))))
+  .pipe(z.array(z.uuid({ message: "Peserta tidak valid" })).max(200, { message: "Maksimal 200 peserta" }))
+
 export const meetingSchema = z.object({
   title: z.string().trim().min(1, { message: "Judul wajib diisi" }).max(200),
   meeting_date: z.iso.date({ message: "Tanggal meeting wajib diisi" }),
-  participants: z
-    .string()
-    .max(2000)
-    .transform((v) =>
-      Array.from(
-        new Set(
-          v
-            .split(/[\n,;]/)
-            .map((p) => p.trim())
-            .filter(Boolean),
-        ),
-      ),
-    ),
+  participant_ids: uuidList.default([]),
+  external_participants: nameList.default([]),
   agenda: optionalText(10000),
   discussion: optionalText(20000),
   decisions: optionalText(10000),
@@ -75,6 +84,8 @@ export const actionItemSchema = z.object({
   priority: z.enum(PRIORITIES, { message: "Prioritas tidak valid" }),
   proker_id: optionalUuid,
   meeting_id: optionalUuid,
+  closing_note: optionalText(2000).default(null),
+  deadline_change_reason: optionalText(500).default(null),
 })
 
 export const updateNoteSchema = z.object({
@@ -94,6 +105,11 @@ export const prokerSchema = z.object({
 export const roleSchema = z.object({
   user_id: z.uuid(),
   role: z.enum(ROLES),
+})
+
+export const statusSchema = z.object({
+  user_id: z.uuid(),
+  status: z.enum(PROFILE_STATUSES),
 })
 
 /** Ubah FormData jadi objek string biasa (field kosong tetap ada sebagai ""). */

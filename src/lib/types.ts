@@ -1,6 +1,9 @@
 export const ROLES = ["admin", "member"] as const
 export type Role = (typeof ROLES)[number]
 
+export const PROFILE_STATUSES = ["pending", "active", "rejected"] as const
+export type ProfileStatus = (typeof PROFILE_STATUSES)[number]
+
 export const STATUSES = ["Not Started", "In Progress", "On Hold", "Done", "Cancelled"] as const
 export type Status = (typeof STATUSES)[number]
 
@@ -20,6 +23,7 @@ export type Profile = {
   full_name: string
   email: string | null
   role: Role
+  status: ProfileStatus
   created_at: string
 }
 
@@ -36,7 +40,9 @@ export type Meeting = {
   id: string
   title: string
   meeting_date: string
+  /** Kolom lama, tetap ditulis supaya kompatibel. Isinya sama dengan external_participants. */
   participants: string[]
+  external_participants: string[]
   agenda: string | null
   discussion: string | null
   decisions: string | null
@@ -47,13 +53,15 @@ export type Meeting = {
 
 export type MeetingWithMeta = Meeting & {
   creator: PersonRef | null
+  members: { user: PersonRef | null }[]
 }
 
 export type MeetingListItem = Pick<
   Meeting,
-  "id" | "title" | "meeting_date" | "participants" | "created_by"
+  "id" | "title" | "meeting_date" | "participants" | "external_participants" | "created_by"
 > & {
   creator: PersonRef | null
+  members: { user: PersonRef | null }[]
   action_items: { status: Status }[]
 }
 
@@ -67,6 +75,7 @@ export type ActionItem = {
   status: Status
   priority: Priority
   proker_id: string | null
+  closing_note: string | null
   created_by: string
   created_at: string
   updated_at: string

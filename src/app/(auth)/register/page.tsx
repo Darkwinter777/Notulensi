@@ -29,7 +29,7 @@ export default function RegisterPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em]">Buat akun</h1>
         <p className="text-sm text-text-secondary">
-          Akun baru terdaftar sebagai member. Admin bisa mengubah role setelahnya.
+          Akun baru terdaftar sebagai member dan bisa dipakai setelah disetujui admin
         </p>
       </div>
 

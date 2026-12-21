@@ -4,6 +4,7 @@ import { getPublicEnv } from "@/lib/env"
 
 const PUBLIC_PATHS = ["/login", "/register", "/auth"]
 const AUTH_PAGES = ["/login", "/register"]
+const PENDING_PATH = "/pending"
 
 function startsWithAny(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))
@@ -46,9 +47,21 @@ export async function updateSession(request: NextRequest) {
     return redirectWithCookies(url, response)
   }
 
+  // Status disalin ke app_metadata oleh trigger sync_profile_status_claim. Token lama
+  // tanpa klaim ini dibiarkan lewat; guard server (requireUser) tetap memeriksa ke database.
+  const status = (user?.app_metadata as { status?: string } | undefined)?.status
+  const inactive = status !== undefined && status !== "active"
+
+  if (user && inactive && !startsWithAny(pathname, [...PUBLIC_PATHS, PENDING_PATH])) {
+    const url = request.nextUrl.clone()
+    url.pathname = PENDING_PATH
+    url.search = ""
+    return redirectWithCookies(url, response)
+  }
+
   if (user && (pathname === "/" || startsWithAny(pathname, AUTH_PAGES))) {
     const url = request.nextUrl.clone()
-    url.pathname = "/dashboard"
+    url.pathname = inactive ? PENDING_PATH : "/dashboard"
     url.search = ""
     return redirectWithCookies(url, response)
   }

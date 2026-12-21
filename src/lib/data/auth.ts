@@ -28,7 +28,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id, full_name, email, role, created_at")
+    .select("id, full_name, email, role, status, created_at")
     .eq("id", userId)
     .single()
 
@@ -40,9 +40,17 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return { id: userId, email: session.email || profile.email || "", profile: profile as Profile }
 })
 
-export async function requireUser(): Promise<CurrentUser> {
+/** User yang login, apa pun statusnya. Dipakai halaman /pending. */
+export async function requireSignedIn(): Promise<CurrentUser> {
   const user = await getCurrentUser()
   if (!user) redirect("/login")
+  return user
+}
+
+/** User aktif. Pending atau ditolak diarahkan ke /pending. */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await requireSignedIn()
+  if (user.profile.status !== "active") redirect("/pending")
   return user
 }
 

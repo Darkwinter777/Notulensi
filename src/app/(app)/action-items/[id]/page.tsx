@@ -7,10 +7,10 @@ import { ActionItemDialog } from "@/components/action-item-dialog"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { DeadlineTag, PriorityLabel, StatusLabel } from "@/components/marks"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { canDeleteActionItem, canEditActionItem } from "@/lib/action-item-rules"
+import { canDeleteActionItem, canEditActionItem, isClosed } from "@/lib/action-item-rules"
 import { requireUser } from "@/lib/data/auth"
 import { getActionItem, listActionItemUpdates } from "@/lib/data/action-items"
-import { listMeetingOptions, listPeople, listProkers } from "@/lib/data/lookups"
+import { listMeetingOptions, listMeetingParticipantIds, listPeople, listProkers } from "@/lib/data/lookups"
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates"
 import type { ActionItemUpdate, CurrentUser } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -85,11 +85,12 @@ export default async function ActionItemDetailPage({ params }: Params) {
   const [user, item] = await Promise.all([requireUser(), getActionItem(id)])
   if (!item) notFound()
 
-  const [updates, people, prokers, meetings] = await Promise.all([
+  const [updates, people, prokers, meetings, participantIds] = await Promise.all([
     listActionItemUpdates(id),
     listPeople(),
     listProkers(),
     listMeetingOptions(),
+    listMeetingParticipantIds(item.meeting_id),
   ])
   const today = todayISO()
   const editable = canEditActionItem(item, user)
@@ -111,6 +112,7 @@ export default async function ActionItemDetailPage({ params }: Params) {
               people={people}
               prokers={prokers}
               meetings={meetingOptions}
+              priorityPeopleIds={participantIds}
               trigger={
                 <Button variant="outline" size="sm">
                   <Pencil strokeWidth={1.5} />
@@ -154,6 +156,13 @@ export default async function ActionItemDetailPage({ params }: Params) {
           ) : (
             <p className="text-sm text-muted-foreground">Tanpa deskripsi</p>
           )}
+
+          {isClosed(item.status) && item.closing_note ? (
+            <section className="flex flex-col gap-1 rounded-xl border-l-2 border-ink/40 bg-ink-soft/40 px-4 py-3">
+              <h2 className="text-[13px] font-medium text-muted-foreground">Catatan penutup</h2>
+              <p className="max-w-[68ch] text-[15px] leading-7 whitespace-pre-line">{item.closing_note}</p>
+            </section>
+          ) : null}
 
           <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/8 sm:p-6">
             <div className="flex items-baseline justify-between">

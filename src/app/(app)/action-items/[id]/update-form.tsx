@@ -1,15 +1,22 @@
 "use client"
 
-import { useActionState, useRef } from "react"
+import { useActionState, useRef, useState } from "react"
 import { addActionItemUpdate } from "@/actions/action-items"
 import { FormMessage, FormSelect, SubmitButton, useActionToast } from "@/components/forms"
 import { Textarea } from "@/components/ui/textarea"
+import { needsClosingNote } from "@/lib/action-item-rules"
 import { IDLE, STATUSES, type Status } from "@/lib/types"
 
 export function UpdateForm({ actionItemId, status }: { actionItemId: string; status: Status }) {
   const formRef = useRef<HTMLFormElement>(null)
   const [state, action] = useActionState(addActionItemUpdate, IDLE)
-  useActionToast(state, () => formRef.current?.reset())
+  const [nextStatus, setNextStatus] = useState("keep")
+  useActionToast(state, () => {
+    formRef.current?.reset()
+    setNextStatus("keep")
+  })
+  const closing =
+    nextStatus !== "keep" && needsClosingNote(status, nextStatus as Status)
 
   const statusOptions = [
     { value: "keep", label: `Status tetap (${status})` },
@@ -23,10 +30,13 @@ export function UpdateForm({ actionItemId, status }: { actionItemId: string; sta
       <Textarea
         name="content"
         rows={3}
-        placeholder="Tulis progres, kendala atau catatan"
-        aria-label="Isi update"
+        placeholder={closing ? "Catatan penutup: hasil akhir atau alasan dibatalkan" : "Tulis progres, kendala atau catatan"}
+        aria-label={closing ? "Catatan penutup" : "Isi update"}
         aria-invalid={state.fieldErrors?.content ? true : undefined}
       />
+      {closing ? (
+        <p className="text-[13px] text-text-secondary">Isi update ini disimpan sebagai catatan penutup</p>
+      ) : null}
       {state.fieldErrors?.content ? (
         <p className="text-[13px] text-negative">{state.fieldErrors.content[0]}</p>
       ) : null}
@@ -36,7 +46,8 @@ export function UpdateForm({ actionItemId, status }: { actionItemId: string; sta
           name="status"
           aria-label="Ubah status"
           options={statusOptions}
-          defaultValue="keep"
+          value={nextStatus}
+          onValueChange={setNextStatus}
           className="sm:w-60"
         />
         <SubmitButton>Kirim update</SubmitButton>

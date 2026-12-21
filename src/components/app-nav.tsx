@@ -42,7 +42,20 @@ const SETUP: NavItem[] = [
   { href: "/users", label: "Pengguna", icon: Users, adminOnly: true },
 ]
 
-export type NavUser = { fullName: string; email: string; role: Role; openCount: number }
+export type NavUser = {
+  fullName: string
+  email: string
+  role: Role
+  openCount: number
+  /** Jumlah pendaftar yang menunggu persetujuan. Selalu 0 untuk member. */
+  pendingCount: number
+}
+
+function badgeCount(href: string, user: NavUser): number {
+  if (href === "/action-items") return user.openCount
+  if (href === "/users") return user.pendingCount
+  return 0
+}
 
 function NavLinks({ user, onNavigate }: { user: NavUser; onNavigate?: () => void }) {
   const pathname = usePathname()
@@ -66,14 +79,14 @@ function NavLinks({ user, onNavigate }: { user: NavUser; onNavigate?: () => void
       >
         <Icon className={cn("size-4", active ? "text-ink" : "text-muted-foreground")} strokeWidth={1.5} />
         <span className="flex-1">{item.label}</span>
-        {item.href === "/action-items" && user.openCount > 0 ? (
+        {badgeCount(item.href, user) > 0 ? (
           <span
             className={cn(
               "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular",
               active ? "bg-ink-strong text-white" : "bg-muted text-text-secondary",
             )}
           >
-            {user.openCount}
+            {badgeCount(item.href, user)}
           </span>
         ) : null}
       </Link>

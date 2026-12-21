@@ -8,6 +8,7 @@ export async function listPeople(): Promise<PersonRef[]> {
   const { data, error } = await supabase
     .from("profiles")
     .select("id, full_name")
+    .eq("status", "active")
     .order("full_name")
   if (error) throw new Error(`Gagal memuat daftar user: ${error.message}`)
   return (data ?? []) as PersonRef[]
@@ -17,7 +18,7 @@ export async function listProfiles(): Promise<Profile[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, full_name, email, role, created_at")
+    .select("id, full_name, email, role, status, created_at")
     .order("created_at")
   if (error) throw new Error(`Gagal memuat daftar user: ${error.message}`)
   return (data ?? []) as Profile[]
@@ -62,4 +63,16 @@ export async function listMeetingOptions(): Promise<MeetingOption[]> {
     .limit(100)
   if (error) throw new Error(`Gagal memuat meeting: ${error.message}`)
   return (data ?? []) as MeetingOption[]
+}
+
+/** Id peserta internal sebuah meeting, untuk mengurutkan pilihan PIC. */
+export async function listMeetingParticipantIds(meetingId: string | null): Promise<string[]> {
+  if (!meetingId) return []
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("meeting_participants")
+    .select("user_id")
+    .eq("meeting_id", meetingId)
+  if (error) throw new Error(`Gagal memuat peserta meeting: ${error.message}`)
+  return (data ?? []).map((r) => r.user_id as string)
 }

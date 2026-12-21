@@ -6,8 +6,28 @@ import { createClient } from "@/lib/supabase/server"
 import { requireUser } from "@/lib/data/auth"
 import { isUuid } from "@/lib/data/search"
 import { actionItemSchema, formToObject, invalid, updateNoteSchema } from "@/lib/validation"
-import type { FormState } from "@/lib/types"
+import { isClosed, needsClosingNote, needsDeadlineReason } from "@/lib/action-item-rules"
+import type { FormState, Status } from "@/lib/types"
 import { NO_ACCESS, dbError } from "./shared"
+
+const CLOSING_NOTE_REQUIRED = "Catatan penutup wajib diisi saat status menjadi Done atau Cancelled"
+const DEADLINE_REASON_REQUIRED = "Alasan perubahan deadline wajib diisi"
+
+/** Validasi aturan alur yang butuh nilai lama. Trigger database memeriksa hal yang sama. */
+function flowErrors(
+  prev: { status: Status; deadline: string | null } | null,
+  next: { status: Status; deadline: string | null; closing_note: string | null; deadline_change_reason: string | null },
+): FormState | null {
+  const fieldErrors: Record<string, string[]> = {}
+  if (needsClosingNote(prev?.status ?? null, next.status) && !next.closing_note) {
+    fieldErrors.closing_note = [CLOSING_NOTE_REQUIRED]
+  }
+  if (prev && needsDeadlineReason(prev.deadline, next.deadline) && !next.deadline_change_reason) {
+    fieldErrors.deadline_change_reason = [DEADLINE_REASON_REQUIRED]
+  }
+  if (!Object.keys(fieldErrors).length) return null
+  return { ok: false, message: "Periksa kembali isian yang ditandai", fieldErrors }
+}
 
 function revalidateActionItem(id?: string, meetingId?: string | null) {
   revalidatePath("/action-items")
@@ -29,11 +49,14 @@ export async function saveActionItem(
   if (!parsed.success) return invalid(parsed.error)
 
   const supabase = await createClient()
+  const { deadline_change_reason, closing_note, ...fields } = parsed.data
 
   if (id === null) {
+    const flow = flowErrors(null, parsed.data)
+    if (flow) return flow
     const { data, error } = await supabase
       .from("action_items")
-      .insert({ ...parsed.data, created_by: user.id })
+      .insert({ ...fields, closing_note: isClosed(fields.status) ? closing_note : null, created_by: user.id })
       .select("id")
       .single()
     if (error) return dbError(error, "createActionItem")
@@ -41,9 +64,26 @@ export async function saveActionItem(
     return { ok: true, message: "Action item ditambahkan" }
   }
 
+  const { data: current, error: readError } = await supabase
+    .from("action_items")
+    .select("status, deadline")
+    .eq("id", id)
+    .maybeSingle()
+  if (readError) return dbError(readError, "updateActionItem.read")
+  if (!current) return NO_ACCESS
+
+  const flow = flowErrors(current as { status: Status; deadline: string | null }, parsed.data)
+  if (flow) return flow
+
+  // closing_note hanya dikirim saat menutup item, supaya catatan lama tidak tertimpa kosong.
+  const closing = needsClosingNote(current.status as Status, fields.status)
   const { data, error } = await supabase
     .from("action_items")
-    .update(parsed.data)
+    .update({
+      ...fields,
+      ...(closing ? { closing_note } : {}),
+      ...(deadline_change_reason ? { deadline_change_reason } : {}),
+    })
     .eq("id", id)
     .select("id")
   if (error) return dbError(error, "updateActionItem")
@@ -80,13 +120,37 @@ export async function addActionItemUpdate(_prev: FormState, formData: FormData):
   const { action_item_id, content, status } = parsed.data
   const supabase = await createClient()
 
+  if (status) {
+    const { data: current, error: readError } = await supabase
+      .from("action_items")
+      .select("status")
+      .eq("id", action_item_id)
+      .maybeSingle()
+    if (readError) return dbError(readError, "addActionItemUpdate.read")
+    if (!current) return NO_ACCESS
+
+    // Saat menutup item, isi update menjadi catatan penutup. Trigger mencatatnya ke history
+    // sebagai baris change, jadi tidak perlu baris note terpisah yang isinya sama.
+    if (needsClosingNote(current.status as Status, status)) {
+      const { data, error } = await supabase
+        .from("action_items")
+        .update({ status, closing_note: content })
+        .eq("id", action_item_id)
+        .select("id")
+      if (error) return dbError(error, "addActionItemUpdate.close")
+      if (!data?.length) return NO_ACCESS
+      revalidateActionItem(action_item_id)
+      return { ok: true, message: "Action item ditutup" }
+    }
+  }
+
   const { error } = await supabase
     .from("action_item_updates")
     .insert({ action_item_id, content, kind: "note", updated_by: user.id })
   if (error) return dbError(error, "addActionItemUpdate")
 
   if (status) {
-    // Perubahan status dicatat otomatis oleh trigger log_action_item_change.
+    // Perubahan status dicatat otomatis oleh trigger audit_action_item_change.
     const { error: statusError } = await supabase
       .from("action_items")
       .update({ status })

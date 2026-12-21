@@ -38,11 +38,28 @@ async function siteOrigin(): Promise<string> {
   return `${proto}://${host}`
 }
 
+/** Domain yang boleh mendaftar, dari ALLOWED_REGISTER_DOMAINS (dipisah koma). Kosong = semua. */
+function allowedDomains(): string[] {
+  return (process.env.ALLOWED_REGISTER_DOMAINS ?? "")
+    .split(",")
+    .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+    .filter(Boolean)
+}
+
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = registerSchema.safeParse(formToObject(formData))
   if (!parsed.success) return invalid(parsed.error)
 
   const { email, password, full_name } = parsed.data
+  const domains = allowedDomains()
+  const domain = email.split("@")[1] ?? ""
+  if (domains.length && !domains.includes(domain)) {
+    return {
+      ok: false,
+      message: "Domain email ini tidak diizinkan mendaftar",
+      fieldErrors: { email: [`Gunakan email ${domains.map((d) => `@${d}`).join(" atau ")}`] },
+    }
+  }
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -64,13 +81,22 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     return { ok: false, message: "Pendaftaran gagal. Coba lagi sebentar lagi." }
   }
 
-  // Bila konfirmasi email dimatikan di Supabase, sesi langsung aktif.
+  // Bila konfirmasi email dimatikan di Supabase, sesi langsung ada. Middleware
+  // mengarahkan akun yang belum disetujui ke /pending.
   if (data.session) redirect("/dashboard")
 
   return {
     ok: true,
-    message: `Link konfirmasi sudah dikirim ke ${email}. Buka link itu lalu masuk.`,
+    message: `Link konfirmasi sudah dikirim ke ${email}. Setelah dikonfirmasi, akunmu menunggu persetujuan admin.`,
   }
+}
+
+/** Ambil ulang token supaya status terbaru dari admin ikut terbaca, lalu coba masuk lagi. */
+export async function refreshAccountStatus(): Promise<void> {
+  const supabase = await createClient()
+  const { error } = await supabase.auth.refreshSession()
+  if (error) console.error("[refreshAccountStatus]", error.message)
+  redirect("/dashboard")
 }
 
 export async function signOut(): Promise<void> {

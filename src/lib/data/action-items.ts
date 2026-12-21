@@ -13,7 +13,7 @@ import {
 
 const ACTION_ITEM_SELECT = `
   id, meeting_id, title, description, pic_id, deadline, status, priority, proker_id,
-  created_by, created_at, updated_at,
+  closing_note, created_by, created_at, updated_at,
   pic:profiles!action_items_pic_id_fkey(id, full_name),
   proker:prokers!action_items_proker_id_fkey(id, name),
   meeting:meetings!action_items_meeting_id_fkey(id, title, meeting_date),
