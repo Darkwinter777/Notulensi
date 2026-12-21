@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react"
+import { ArrowLeft, ImageDown, Pencil, Plus, Trash2 } from "lucide-react"
 import { deleteMeeting } from "@/actions/meetings"
 import { ActionItemDialog } from "@/components/action-item-dialog"
 import { ActionItemTable } from "@/components/action-item-table"
@@ -14,6 +14,7 @@ import { listMeetingActionItems } from "@/lib/data/action-items"
 import { listMeetingOptions, listPeople, listProkers } from "@/lib/data/lookups"
 import { getMeeting, participantNames } from "@/lib/data/meetings"
 import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates"
+import { ExportImageDialog } from "./export-image-dialog"
 import { PublishButton } from "./publish-button"
 
 type Params = { params: Promise<{ id: string }> }
@@ -61,37 +62,60 @@ export default async function MeetingDetailPage({ params }: Params) {
   return (
     <div className="rise-in flex flex-col gap-8">
       <div className="flex items-center justify-between gap-4">
-        <Link href="/meetings" className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
+        <Link
+          href="/meetings"
+          className={buttonVariants({
+            variant: "ghost",
+            size: "sm",
+            className: "-ml-2",
+          })}
+        >
           <ArrowLeft strokeWidth={1.5} />
           Meeting
         </Link>
-        {editable ? (
-          <div className="flex items-center gap-2">
-            {isDraft ? <PublishButton meetingId={id} className="hidden h-8 md:inline-flex" /> : null}
-            <Link
-              href={`/meetings/${id}/edit`}
-              className={buttonVariants({ variant: "outline", size: "sm", className: "hidden md:inline-flex" })}
-            >
-              <Pencil strokeWidth={1.5} />
-              Ubah
-            </Link>
-            <ConfirmDelete
-              trigger={
-                <Button variant="ghost" size="sm" className="text-text-secondary hover:text-negative">
-                  <Trash2 strokeWidth={1.5} />
-                  Hapus
-                </Button>
-              }
-              title="Hapus meeting ini?"
-              description={
-                items.length
-                  ? `${items.length} action item terkait tetap disimpan, tapi tidak lagi terhubung ke meeting ini.`
-                  : "Notulensi akan dihapus permanen."
-              }
-              action={deleteMeeting.bind(null, id)}
-            />
-          </div>
-        ) : null}
+        <div className="flex items-center gap-2">
+          <ExportImageDialog
+            meetingId={id}
+            title={meeting.title}
+            trigger={
+              <Button variant="outline" size="sm" className="hidden md:inline-flex">
+                <ImageDown strokeWidth={1.5} />
+                Export gambar
+              </Button>
+            }
+          />
+          {editable ? (
+            <>
+              {isDraft ? <PublishButton meetingId={id} className="hidden h-8 md:inline-flex" /> : null}
+              <Link
+                href={`/meetings/${id}/edit`}
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "hidden md:inline-flex",
+                })}
+              >
+                <Pencil strokeWidth={1.5} />
+                Ubah
+              </Link>
+              <ConfirmDelete
+                trigger={
+                  <Button variant="ghost" size="sm" className="text-text-secondary hover:text-negative">
+                    <Trash2 strokeWidth={1.5} />
+                    Hapus
+                  </Button>
+                }
+                title="Hapus meeting ini?"
+                description={
+                  items.length
+                    ? `${items.length} action item terkait tetap disimpan, tapi tidak lagi terhubung ke meeting ini.`
+                    : "Notulensi akan dihapus permanen."
+                }
+                action={deleteMeeting.bind(null, id)}
+              />
+            </>
+          ) : null}
+        </div>
       </div>
 
       <article className="rounded-xl bg-card px-5 ring-1 ring-foreground/8 sm:px-10">
@@ -173,10 +197,22 @@ export default async function MeetingDetailPage({ params }: Params) {
 
       {/* Aksi utama di mobile, menempel di atas bottom nav. */}
       <div className="sticky bottom-above-nav z-20 -mx-4 flex gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:hidden">
+        <ExportImageDialog
+          meetingId={id}
+          title={meeting.title}
+          trigger={
+            <Button variant="outline" size="icon" className="size-11 shrink-0" aria-label="Export gambar">
+              <ImageDown strokeWidth={1.5} />
+            </Button>
+          }
+        />
         {editable ? (
           <Link
             href={`/meetings/${id}/edit`}
-            className={buttonVariants({ variant: "outline", className: "h-11 flex-1" })}
+            className={buttonVariants({
+              variant: "outline",
+              className: "h-11 flex-1",
+            })}
           >
             <Pencil strokeWidth={1.5} />
             Ubah

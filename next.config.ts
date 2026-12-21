@@ -1,7 +1,10 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  /* config options here */
-};
+  serverExternalPackages: ["@resvg/resvg-js"],
+  // Font lokal untuk render PNG (satori) dibaca via fs, jadi harus ikut dibundel.
+  // Dipakai endpoint ekspor, webhook Telegram dan Server Action publish (route halaman), ~70 KB.
+  outputFileTracingIncludes: { "/**": ["./assets/fonts/**"] },
+}
 
-export default nextConfig;
+export default nextConfig
