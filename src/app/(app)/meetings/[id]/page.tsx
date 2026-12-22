@@ -102,7 +102,7 @@ export default async function MeetingDetailPage({ params }: Params) {
               </Link>
               <ConfirmDelete
                 trigger={
-                  <Button variant="ghost" size="sm" className="text-text-secondary hover:text-negative">
+                  <Button variant="ghost" size="sm" className="h-11 text-text-secondary hover:text-negative md:h-8">
                     <Trash2 strokeWidth={1.5} />
                     Hapus
                   </Button>

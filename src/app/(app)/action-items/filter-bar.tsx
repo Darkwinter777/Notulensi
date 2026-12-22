@@ -73,37 +73,37 @@ export function FilterBar({
           options={statusOptions}
           value={params.get("status") ?? ALL}
           onValueChange={(v) => apply("status", v)}
-          className={w("lg:w-40")}
+          className={w("xl:w-40")}
         />
         <FormSelect
           aria-label="Filter PIC"
           options={picOptions}
           value={params.get("pic") ?? ALL}
           onValueChange={(v) => apply("pic", v)}
-          className={w("lg:w-40")}
+          className={w("xl:w-40")}
         />
         <FormSelect
           aria-label="Filter proker"
           options={prokerOptions}
           value={params.get("proker") ?? ALL}
           onValueChange={(v) => apply("proker", v)}
-          className={w("lg:w-36")}
+          className={w("xl:w-36")}
         />
         <FormSelect
           aria-label="Filter deadline"
           options={deadlineOptions}
           value={params.get("deadline") ?? ALL}
           onValueChange={(v) => apply("deadline", v)}
-          className={w("lg:w-40")}
+          className={w("xl:w-40")}
         />
       </>
     )
   }
 
   return (
-    <div className="flex flex-col gap-2 border-b px-4 py-3 lg:flex-row lg:items-center">
-      <div className="flex items-center gap-2 lg:contents">
-        <form onSubmit={onSearch} role="search" className="relative w-full min-w-0 lg:max-w-xs">
+    <div className="flex flex-col gap-2 border-b px-4 py-3 xl:flex-row xl:items-center">
+      <div className="flex items-center gap-2 xl:contents">
+        <form onSubmit={onSearch} role="search" className="relative w-full min-w-0 xl:max-w-xs">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             strokeWidth={1.5}
@@ -154,8 +154,8 @@ export function FilterBar({
           </SheetContent>
         </Sheet>
       </div>
-      <div className="hidden grid-cols-4 gap-2 md:grid lg:flex lg:flex-1 lg:items-center">{selects("inline")}</div>
-      <div className="hidden h-9 items-center gap-2 md:flex">
+      <div className="hidden grid-cols-4 gap-2 md:grid xl:flex xl:shrink-0 xl:grow xl:items-center">{selects("inline")}</div>
+      <div className="hidden h-9 items-center gap-2 empty:hidden md:flex">
         {pending ? <Loader2 className="size-4 animate-spin text-muted-foreground" strokeWidth={1.5} /> : null}
         {active ? (
           <Button variant="ghost" size="sm" onClick={reset}>

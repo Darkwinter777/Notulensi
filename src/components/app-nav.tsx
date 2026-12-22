@@ -114,10 +114,12 @@ function initials(name: string) {
     .join("")
 }
 
-function UserMenu({ user }: { user: NavUser }) {
+// id tetap: id otomatis dari useId bisa berbeda antara server dan klien saat halaman di-stream.
+function UserMenu({ id, user }: { id: string; user: NavUser }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        id={id}
         render={
           <button
             type="button"
@@ -163,7 +165,7 @@ export function Sidebar({ user }: { user: NavUser }) {
         <NavLinks user={user} />
       </div>
       <div className="border-t pt-3">
-        <UserMenu user={user} />
+        <UserMenu id="user-menu-sidebar" user={user} />
       </div>
     </aside>
   )
@@ -177,7 +179,7 @@ export function MobileHeader({ user }: { user: NavUser }) {
       <div className="flex items-center gap-1">
       <SearchTrigger variant="icon" />
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Buka menu" className="size-11" />}>
+        <SheetTrigger id="mobile-menu-trigger" render={<Button variant="ghost" size="icon" aria-label="Buka menu" className="size-11" />}>
           <Menu strokeWidth={1.5} />
         </SheetTrigger>
         <SheetContent side="left" className="flex w-[280px] flex-col gap-0 bg-sidebar px-3 py-4">
@@ -188,7 +190,7 @@ export function MobileHeader({ user }: { user: NavUser }) {
           <div className="mt-6 flex-1">
             <NavLinks user={user} onNavigate={() => setOpen(false)} />
           </div>
-          <UserMenu user={user} />
+          <UserMenu id="user-menu-sheet" user={user} />
         </SheetContent>
       </Sheet>
       </div>
