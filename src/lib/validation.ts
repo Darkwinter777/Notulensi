@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { PRIORITIES, PROFILE_STATUSES, ROLES, STATUSES, type FormState } from "@/lib/types"
+import { CATEGORIES, FU_CHANNELS, FU_RESULTS, TRACKINGS } from "@/lib/tracker"
 
 const optionalText = (max: number) =>
   z
@@ -168,3 +169,54 @@ export const prokerDecisionSchema = z.object({
   decision: z.enum(["approve", "reject"]),
   decision_note: optionalText(500),
 })
+
+// ---------------------------------------------------------------------
+// Tracker weekly
+// ---------------------------------------------------------------------
+const picNames = z
+  .string()
+  .max(2000)
+  .transform((v) => Array.from(new Set(v.split("\n").map((p) => p.trim()).filter(Boolean))))
+  .pipe(
+    z
+      .array(z.string().max(120, { message: "Nama PIC maksimal 120 karakter" }))
+      .max(20, { message: "Maksimal 20 PIC" }),
+  )
+
+export const weeklyPicsSchema = z.object({ pics: picNames })
+
+export const weeklyItemSchema = z
+  .object({
+    customer_group: z.string().trim().min(1, { message: "Customer wajib diisi" }).max(120),
+    customer: z.string().trim().max(120, { message: "Maksimal 120 karakter" }),
+    title: z.string().trim().min(1, { message: "Nama item wajib diisi" }).max(500, { message: "Maksimal 500 karakter" }),
+    category: z
+      .enum([...CATEGORIES, "none"], { message: "Kategori tidak valid" })
+      .transform((v) => (v === "none" ? null : v)),
+    tracking: z.enum(TRACKINGS, { message: "Tracking tidak valid" }),
+    target: optionalText(200),
+    discussion: optionalText(10000),
+    pics: picNames,
+    last_update: optionalText(10000),
+    last_update_date: optionalDate,
+  })
+  .refine((v) => !v.last_update || v.last_update_date, {
+    message: "Tanggal weekly wajib diisi",
+    path: ["last_update_date"],
+  })
+
+export const followUpSchema = z
+  .object({
+    item_id: z.uuid({ message: "Pilih item" }),
+    fu_date: z.iso.date({ message: "Tanggal FU wajib diisi" }),
+    channel: z.enum(FU_CHANNELS, { message: "Channel tidak valid" }),
+    contacted: optionalText(200),
+    status: z.enum(FU_RESULTS, { message: "Status tidak valid" }),
+    result: z.string().trim().min(1, { message: "Hasil follow up wajib diisi" }).max(4000),
+    next_action: optionalText(1000),
+    next_fu: optionalDate,
+  })
+  .refine((v) => !v.next_fu || v.next_fu > v.fu_date, {
+    message: "Next FU harus setelah tanggal FU",
+    path: ["next_fu"],
+  })

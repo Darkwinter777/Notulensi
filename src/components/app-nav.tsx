@@ -6,6 +6,7 @@ import { useState } from "react"
 import {
   CalendarClock,
   ChevronsUpDown,
+  ClipboardCheck,
   FolderKanban,
   LayoutDashboard,
   ListChecks,
@@ -34,6 +35,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon; adminOnly?: bool
 
 const WORK: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/tracker", label: "Tracker weekly", icon: ClipboardCheck },
   { href: "/meetings", label: "Meeting", icon: CalendarClock },
   { href: "/action-items", label: "Action item", icon: ListChecks },
 ]

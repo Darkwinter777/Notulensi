@@ -5,12 +5,13 @@ import { usePathname } from "next/navigation"
 import {
   CalendarClock,
   CalendarPlus,
+  ClipboardCheck,
   FolderKanban,
   LayoutDashboard,
   ListChecks,
   ListPlus,
+  PhoneCall,
   Plus,
-  UserRound,
   type LucideIcon,
 } from "lucide-react"
 import {
@@ -26,15 +27,15 @@ type Tab = { href: string; label: string; icon: LucideIcon }
 
 const LEFT: Tab[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/tracker", label: "Tracker", icon: ClipboardCheck },
   { href: "/meetings", label: "Meeting", icon: CalendarClock },
 ]
 const RIGHT: Tab[] = [
   { href: "/action-items", label: "Action", icon: ListChecks },
   { href: "/prokers", label: "Proker", icon: FolderKanban },
-  { href: "/profile", label: "Profil", icon: UserRound },
 ]
 
-/** Navigasi bawah untuk layar di bawah md. Target sentuh minimal 44x44. */
+/** Navigasi bawah untuk layar di bawah md. Profil ada di menu header. Target sentuh minimal 44x44. */
 export function BottomNav({ user }: { user: NavUser }) {
   const pathname = usePathname()
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
@@ -94,6 +95,10 @@ export function BottomNav({ user }: { user: NavUser }) {
               <DropdownMenuItem render={<Link href="/action-items?new=1" />} className="min-h-11">
                 <ListPlus strokeWidth={1.5} />
                 Action item baru
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/tracker?fu=1" />} className="min-h-11">
+                <PhoneCall strokeWidth={1.5} />
+                Catat follow up
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
