@@ -43,8 +43,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 /** User yang login, apa pun statusnya. Dipakai halaman /pending. */
 export async function requireSignedIn(): Promise<CurrentUser> {
   const user = await getCurrentUser()
-  if (!user) redirect("/login")
-  return user
+  if (user) return user
+  // Sesi sah tapi profil gagal dibaca: jangan ke /login, karena middleware akan
+  // mengembalikannya ke /dashboard dan halaman berputar tanpa henti.
+  if (await getSessionClaims()) throw new Error("Profil akun tidak bisa dibaca")
+  redirect("/login")
 }
 
 /** User aktif. Pending atau ditolak diarahkan ke /pending. */
